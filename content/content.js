@@ -1,5 +1,34 @@
+function bookingState(index){
+  const text=document.body?.innerText||'';
+  const queue=BookingTimer.read(text);
+  const rows=queue.queued?[]:TTDAdapter.scan();
+  const details=/\b(?:pilgrim|devotee|person)s?\s+details\b/i.test(text)||/\/pilgrim-details\/?$/i.test(location.pathname);
+  const heading=Array.from(document.querySelectorAll('main h1,main h2,main h3,main [role=heading]'))
+    .filter(n=>n.getClientRects().length).map(n=>n.innerText).join('\n');
+  return {matches:BookingMode.matchesService(index,location.pathname,heading),login:BookingMode.login(text),queued:queue.queued,seconds:queue.seconds,
+    visible:document.visibilityState==='visible',details,count:rows.length,
+    blank:rows.length>0&&rows.every(row=>row.name?.[0]&&
+      !row.name[0].disabled&&!row.name[0].readOnly&&
+      ['name','idNumber','age','dob'].every(field=>!(row[field]||[]).some(el=>el.value?.trim()))),
+    ready:!!queue.ready||!!rows.length,path:location.pathname};
+}
 let filling = false;
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
+  if(request.action==='bookingState'||request.action==='bookingOpen'||request.bookingPath){
+    if(location.origin!=='https://ttdevasthanams.ap.gov.in'||window.top!==window)return;
+    if(request.action==='bookingState'){sendResponse(bookingState(request.index));return;}
+    if(request.action==='bookingOpen'){
+      const index=request.index;
+      const card=Number.isInteger(index)&&Services[index]&&
+        location.origin+location.pathname===serviceUrl(index).split('#')[0]&&serviceCard(index);
+      if(card)card.click();
+      sendResponse({opened:!!card});return;
+    }
+    const state=bookingState(request.index);
+    if(!state.matches||request.bookingPath!==location.pathname||!BookingMode.safeForm(state,request.profiles.length)){
+      sendResponse({success:false,error:'The form changed. Review it manually.'});return;
+    }
+  }
   if (request.action === 'hideHelpers') { FieldHelp.clear(); sendResponse(true); return; }
   if (!['checkPage', 'fillForm'].includes(request.action)) return;
   const supported = location.protocol === 'https:' &&

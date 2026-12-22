@@ -1,0 +1,15 @@
+*{box-sizing:border-box}body{margin:0;background:#f8f4ef;color:#362436;font:16px/1.5 "Segoe UI",system-ui,sans-serif}
+main{margin:auto;max-width:870px;padding:26px 20px}header,.option{display:flex;align-items:center;gap:10px}header{justify-content:space-between;color:#812f53}header span{padding:4px 14px;font-size:14px;border-radius:24px;background:#eedfdc}
+h1,h2{font-family:Georgia,serif;margin:12px 0 16px}h1{font-size:36px}h2{font-size:22px;margin-top:0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+section{padding:22px;border:1px solid #ebdfda;border-radius:18px;background:white;min-width:0;overflow-wrap:anywhere}
+.clock{text-align:center;background:linear-gradient(120deg,#39192f,#762b50);color:#fff6ee;margin-bottom:16px}
+#clock{font-variant-numeric:tabular-nums;font-weight:600;font-size:clamp(32px,7vw,58px);color:#ffdc9b}
+label,small{font-size:14px;font-weight:600}fieldset{border:0;padding:0;margin:0;min-width:0}
+select,input[type=password],button{font:inherit;width:100%;padding:10px;border-radius:10px;border:1px solid #dbcac6;background:white;color:inherit;margin:5px 0 12px}
+button{cursor:pointer;font-weight:600;color:#812f53;margin:10px 0 0}button.primary{background:#812f53;color:white;border:none;padding:13px}
+button:disabled{opacity:.5;cursor:default}.option{font-weight:400;margin:10px 0;align-items:flex-start}
+input[type=checkbox]{accent-color:#812f53;flex:none;width:17px;height:17px}.line{border-top:1px solid #eee4df;padding:12px 0;white-space:pre-line}
+.line small{color:#796673}.line div{margin-top:4px}#check{color:#975018}#check.good{color:#236246}
+footer,#members{color:#705d63;font-size:14px;margin:14px 0}#members:empty{display:none}
+@media(max-width:680px){.grid{grid-template-columns:1fr}main{padding:15px}section{padding:16px}}

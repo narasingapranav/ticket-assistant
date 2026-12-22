@@ -164,3 +164,6 @@ h4 {margin:6px 0 0;color:var(--wine);font-size:16px}
 #monthlyRule {margin:10px 0 0;padding:10px;border:1px solid var(--line);border-radius:10px;min-width:0}
 #monthlyRule label {display:block;margin:5px 0}
 #monthlyRule input {width:100%;min-width:0}
+
+.booking-launch {display:flex;justify-content:space-between;align-items:center;font-weight:650;background:#482037;color:#fff7ef;text-decoration:none;border-radius:11px;padding:11px 13px;margin-bottom:12px}
+.booking-launch span {font-size:12px;color:#ffddab}

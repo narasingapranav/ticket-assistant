@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "TicketAssist",
-  "version": "0.6.1",
+  "version": "0.6.2",
   "description": "Fill saved pilgrim details across TTD services. Review and submit bookings yourself.",
   "permissions": [
     "storage",
@@ -41,6 +41,7 @@
         "content/autofill.js",
         "content/helpers.js",
         "content/booking-timer.js",
+        "booking-mode.js",
         "content/content.js"
       ],
       "run_at": "document_idle"

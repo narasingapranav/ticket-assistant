@@ -1,3 +1,9 @@
+# TicketAssist 0.6.2 · Booking Mode
+
+In a separate Edge test profile, the live TTD dashboard exposed 20 primary service cards. The Special Entry Darshan card opened the sign-in screen. Booking Mode detected sign-in was needed and declined automatic fill. After user login the session indicator recognized signed-in controls. The interactive test build displayed Angapradakshinam's monthly countdown, one ready profile and the signed-in slot calendar at /apd/slot-booking. Added an explicit /apd/ service match following that observation. No slots selected by the assistant, no transaction or payment submitted. The test-only launch helpers are excluded from the package.
+
+A real queue, OS notification delivery, sound playback and automatic entry on a live blank pilgrim form were not verified. Run node tests/booking-mode.cjs for simulated queue transitions, opt-in controls and family order. The browser fixtures exercise form filling separately.
+
 # 0.5.4 draft
 
 Separate draft, not installed during booking. During read-only observation of the prior installed version, the queue changed to a calendar, then two blank pilgrim rows. Both gender fields became populated, both proofs showed Aadhaar and both numbers contained 12 digits before review. No payment observed.

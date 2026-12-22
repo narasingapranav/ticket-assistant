@@ -1,4 +1,10 @@
-# TicketAssist 0.6.1 · family management and booking reminders
+# TicketAssist 0.6.2 · Booking Mode
+
+Choose **Booking Mode** under Pilgrims. Keep the control tab open and select the service and family. Choose the current selection to use the pilgrims checked in the popup. If IDs are password-protected, unlock in the Booking Mode tab. Stop or close the tab to discard the session. Avoid leaving an unlocked tab unattended.
+
+**Start Booking Mode** opens one TTD window and monitors it for up to an hour. Sign in there. Use **Open service** on the control tab when ready. The monthly IST schedule uses the device clock. Sound alerts at 60, 30, 10 and 5 seconds depend on browser throttling, sound and sleep settings. The waiting timer follows visible TTD text. The session indicator reflects visible login or logout controls and cannot predict server expiry.
+
+Optional automatic fill is off by default. It requires complete profiles, a recognized service, the same number of visible blank pilgrim rows and a stable form in the monitored tab. If any detail is unclear, check TTD and use Instant fill instead. Review every field. Handle slots, declarations, CAPTCHA, payment and submission yourself. Stopping leaves the TTD window open and does not undo fields already filled.
 
 ## Family invitations
 
