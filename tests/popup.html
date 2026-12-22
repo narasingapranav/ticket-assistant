@@ -27,6 +27,16 @@ chrome.tabs = {query:async()=>[{id:1}], sendMessage:async (id,m)=>{
   document.dispatchEvent(new Event('DOMContentLoaded'));
   await new Promise(resolve=>setTimeout(resolve,50));
   const el = id => document.getElementById(id);
+  const summary = document.querySelector('#invites summary');
+  if (!summary.offsetHeight) throw Error('Missing invitation with saved pilgrims');
+  const placeholder = document.createElement('div');
+  placeholder.className = 'empty';
+  el('profileList').append(placeholder);
+  if (!summary.offsetHeight) throw Error('Missing invitation with no pilgrims');
+  summary.click();
+  if (!el('inviteNew').offsetHeight) throw Error('Hidden link button');
+  summary.click();
+  placeholder.remove();
   el('newProfileBtn').click();
   if (!el('pidType').hidden || el('pidType').value!=='Aadhaar' || el('pidNumber').inputMode!=='numeric') throw Error('New profile default');
   el('cancelProfileBtn').click();

@@ -81,7 +81,7 @@ h4 {margin:6px 0 0;color:var(--wine);font-size:16px}
 .right-actions button {min-width:82px}
 
 /* First visit: keep the next action visible without disabled booking controls. */
-#pilgrims:has(.empty) :is(.flex-header,.contact,.actions,details) {display:none}
+#pilgrims:has(.empty) :is(.flex-header,.contact,.actions,details:not(#invites)) {display:none}
 #profileList:has(.empty) {max-height:none}
 .empty {text-align:center;padding:32px 20px;gap:10px;font-size:14px}
 .empty strong {font:bold 22px/1.25 Georgia,serif;color:var(--ink)}
