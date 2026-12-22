@@ -3,7 +3,7 @@ const read=f=>fs.readFileSync(f,'utf8');
 const nodes={},alerts=[],fills=[];
 const element=id=>nodes[id]??={value:'',replaceChildren(){},add(){},disabled:false};
 const event={addListener(){}};
-const profiles=['One','Two'].map((name,i)=>({id:String(i),name,age:'32',gender:'Female',mobile:'0000000000',idType:'Aadhaar',idNumber:'00000000000'+i}));
+const profiles=['One','Two'].map((name,i)=>({id:String(i),name,age:'32',gender:'Female',mobile:'0000000000',idType:'Aadhaar',idNumber:["200000000009","200000000013","200000000021","200000000032"][i]}));
 let state={visible:true,path:'/home/dashboard',login:'Check sign-in on TTD',count:0};
 const chrome={
  storage:{onChanged:event,local:{get:async()=>({families:[{id:'family',ids:['1','0']}],selectedProfileIds:['0','1']})}},
@@ -20,7 +20,7 @@ const chrome={
 const ctx=vm.createContext({chrome,URL,console,setInterval(){},Option:class{},document:{getElementById:element},
  ProfileStorage:{getProfiles:async()=>profiles,locked:false,lock(){}}});
 const run=s=>vm.runInContext(s,ctx);
-for(const file of ['services.js','booking-mode.js','popup/booking.js'])run(read(file));
+for(const file of ['services.js','storage/aadhaar.js','booking-mode.js','popup/booking.js'])run(read(file));
 const logic=run('BookingMode');
 assert(logic.matchesService(3,'/apd/slot-booking',''));
 assert(!logic.matchesService(3,'/apd/slot-booking','Angapradakshinam (for Locals)'));

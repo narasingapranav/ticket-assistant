@@ -28,6 +28,7 @@ function validateFamily(data,withIds=false,requireDob=false) {
         !['Male','Female','Transgender','Other'].includes(gender)) throw Error('Check names, ages and genders. Use letters for names.');
     if(withIds){
       if(typeof idNumber!=='string'||!/^[0-9]{12}$/.test(idNumber))throw Error('Enter 12 Aadhaar digits for each pilgrim.');
+      if(!validAadhaar(idNumber))throw Error('Pilgrim '+(ids.size+1)+' has an invalid Aadhaar checksum. Request a corrected reply using a new link.');
       if(ids.has(idNumber))throw Error('Two pilgrims have the same Aadhaar number.');
       ids.add(idNumber);
     }

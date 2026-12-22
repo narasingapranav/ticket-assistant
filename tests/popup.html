@@ -16,7 +16,7 @@ chrome.tabs = {query:async()=>[{id:1}], sendMessage:async (id,m)=>{
   const html = await (await fetch('../popup/popup.html')).text();
   const doc = new DOMParser().parseFromString(html,'text/html');
   document.body.append(...doc.body.children);
-  for(const url of ['../storage/profiles.js','../services.js','../popup/settings.js','../popup/invites.js','../popup/popup.js']){
+  for(const url of ['../storage/aadhaar.js','../storage/profiles.js','../services.js','../popup/settings.js','../popup/invites.js','../popup/popup.js']){
     await new Promise(resolve=>{
       const script = document.createElement('script');
       script.src=url;
@@ -56,7 +56,10 @@ chrome.tabs = {query:async()=>[{id:1}], sendMessage:async (id,m)=>{
   const result=document.querySelector('pre');
   el('newProfileBtn').click();
   el('pname').value='Second example';
-  el('pidNumber').value='0000 0000-0000';
+  el('pidNumber').value='200000000000';
+  el('pidNumber').dispatchEvent(new Event('input'));
+  result.textContent+=!el('pidNumber').validity.valid?' PASS invalid checksum':' FAIL invalid checksum';
+  el('pidNumber').value='2000 0000-0009';
   el('saveProfileBtn').click();
   await saved();
   result.textContent += data.profiles.some(p=>p.idType==='Aadhaar' && p.sealedId && !p.idNumber) ? ' PASS direct Aadhaar' : ' FAIL direct Aadhaar';

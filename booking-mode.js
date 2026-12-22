@@ -23,7 +23,7 @@ const BookingMode = (() => {
       if(!p.name?.trim())missing.push('name');
       if(!p.gender)missing.push('gender');
       if(!/^\d{1,3}$/.test(p.age)||Number(p.age)>125)missing.push('age');
-      if(!p.idType||!p.idNumber||(p.idType==='Aadhaar'&&!/^\d{12}$/.test(p.idNumber))||
+      if(!p.idType||!p.idNumber||(p.idType==='Aadhaar'&&!validAadhaar(p.idNumber))||
         (p.idType==='PAN'&&!/^[A-Z]{5}\d{4}[A-Z]$/i.test(p.idNumber)))missing.push('ID');
       else if(seen.has(p.idNumber))missing.push('duplicate ID');
       seen.add(p.idNumber);

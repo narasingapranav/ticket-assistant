@@ -6,6 +6,10 @@ Choose **Booking Mode** under Pilgrims. Keep the control tab open and select the
 
 Optional automatic fill is off by default. It requires complete profiles, a recognized service, the same number of visible blank pilgrim rows and a stable form in the monitored tab. If any detail is unclear, check TTD and use Instant fill instead. Review every field. Handle slots, declarations, CAPTCHA, payment and submission yourself. Stopping leaves the TTD window open and does not undo fields already filled.
 
+## Aadhaar validation
+
+The local editor, incoming replies and Booking Mode check the 12-digit format and Verhoeff checksum. Existing invalid IDs are flagged for correction and withheld from fill. This check cannot verify ownership or issuance. No UIDAI lookup is performed.
+
 ## Family invitations
 
 Under Pilgrims, open Request family details and create a link. Copy the entire link privately to one trusted person. Anyone with it can submit once for 1–8 people. Use the same browser profile and extension installation to check the reply within 24 hours. Create multiple links with optional local labels. Switch links using Active links. Chrome checks for encrypted replies every minute while notifications are enabled and links are active. Turn off reply alerts under Request family details to stop background checks. Review and save to create new pilgrims and select the new family. New invitations request a name, date of birth, gender and 12-digit Aadhaar per pilgrim. Age is recalculated at booking using the current date in India. The optional shared phone, email and postal address are copied to every imported profile. Review shows only the last four digits. Local ID encryption is automatic. A password lock is optional. Older invitations still require local ID entry. Revoking discards a pending reply.

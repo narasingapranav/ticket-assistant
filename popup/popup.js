@@ -66,7 +66,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
     for (const p of selected) {
       p.mobile = mobileDigits(p.mobile);
-      if (p.idType === 'Aadhaar' && !/^\d{12}$/.test(p.idNumber)) p.idNumber = '';
+      if (p.idType === 'Aadhaar' && !validAadhaar(p.idNumber)) p.idNumber = '';
     }
     return selected;
   }
@@ -291,6 +291,11 @@ document.addEventListener('DOMContentLoaded', async () => {
       person.textContent = p.name || 'Unnamed';
       const info = document.createElement('small');
       info.textContent = [p.gender, p.dob ? ageNow(p.dob) : p.age, p.idType].filter(Boolean).join(' · ');
+      if(p.idType==='Aadhaar'&&p.idNumber&&!ProfileStorage.locked){
+        const valid=validAadhaar(p.idNumber);
+        info.textContent+=valid?' · Checksum passed':' · Check Aadhaar';
+        if(!valid)info.classList.add('invalid-id');
+      }
       person.append(info);
       lbl.append(person);
       
@@ -315,6 +320,17 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   const proofType = byId('pidType');
   const number = byId('pidNumber');
+  function checkAadhaar(){
+    const message=byId('aadhaarCheck');
+    const digits=number.value.replace(/[\s-]/g,'');
+    const active=proofType.value==='Aadhaar'&&!!digits;
+    const valid=active&&validAadhaar(digits);
+    const error=!active||valid?'':digits.length!==12?'Enter 12 Aadhaar digits.':'Check the Aadhaar number. Its format or checksum is incorrect.';
+    number.setCustomValidity(error);
+    message.textContent=active?error||'Aadhaar checksum passed':'';
+    message.classList.toggle('invalid-id',!!error);
+  }
+  number.addEventListener('input',checkAadhaar);
   function showProofChoice(show) {
     proofType.hidden = !show;
     byId('changeProof').setAttribute('aria-expanded', String(show));
@@ -324,7 +340,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     byId('proofLabel').textContent = label + ' number';
     number.placeholder = aadhaar ? '12-digit Aadhaar number' : label + ' number';
     number.inputMode = aadhaar ? 'numeric' : 'text';
-    number.setCustomValidity('');
+    checkAadhaar();
   }
   byId('changeProof').onclick = () => {
     showProofChoice(proofType.hidden);
@@ -382,6 +398,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const format = {Aadhaar:/^[0-9]{12}$/, PAN:/^[A-Z]{5}[0-9]{4}[A-Z]$/i}[type];
     proof.value = type === 'Aadhaar' ? proof.value.replace(/[\s-]/g, '') : proof.value.trim();
     proof.setCustomValidity(proof.value && (!type || (format && !format.test(proof.value))) ? (type === 'Aadhaar' ? 'Enter all 12 Aadhaar digits.' : 'Check the ID number.') : '');
+    if(type==='Aadhaar')checkAadhaar();
     byId('pmobile').value = mobileDigits(byId('pmobile').value);
     if (![proof,byId('pmobile'),byId('pemail'),byId('ppincode')].every(el => el.reportValidity())) return;
     const p = {

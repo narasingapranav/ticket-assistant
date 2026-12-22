@@ -156,7 +156,7 @@
               <option value="Passport">Passport</option>
               <option value="Driving Licence">Driving Licence</option>
             </select>
-            <input type="text" id="pidNumber" placeholder="12-digit Aadhaar number" inputmode="numeric" autocomplete="off">
+            <input type="text" id="pidNumber" placeholder="12-digit Aadhaar number" inputmode="numeric" autocomplete="off" aria-describedby="aadhaarCheck"><small id="aadhaarCheck" role="status"></small>
           </div>
           <h4 class="full-width">Contact details</h4><div class="input-group">
             <label for="pmobile">Mobile Number</label>
@@ -201,7 +201,7 @@
       </div>
     </div>
   
-  <script src="../storage/profiles.js"></script>
+  <script src="../storage/aadhaar.js"></script><script src="../storage/profiles.js"></script>
   <script src="../services.js"></script>
   <script src="settings.js"></script>
   <script src="invites.js"></script>

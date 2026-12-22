@@ -1,4 +1,6 @@
+'use strict';
 const fs=require('node:fs'), assert=require('node:assert/strict');
+const validAadhaar=eval(fs.readFileSync('storage/aadhaar.js','utf8')+'\nvalidAadhaar');
 const src=fs.readFileSync('popup/invites.js','utf8').replace('return async function bindInvites(refresh)', 'globalThis.helpers={createInvite,decryptReply,api,validateFamily,birthAge}; return async function bindInvites(refresh)');
 const bind=eval(src+'\nbindInvites');
 const {createInvite,decryptReply,api,validateFamily,birthAge}=globalThis.helpers;
@@ -25,7 +27,7 @@ const {createInvite,decryptReply,api,validateFamily,birthAge}=globalThis.helpers
  const invite=await createInvite();
  assert(invite.link.endsWith('.v3'));
  const pub=await crypto.subtle.importKey('spki',Buffer.from(invite.link.split('#')[1].split('.')[1],'base64url'),{name:'RSA-OAEP',hash:'SHA-256'},false,['encrypt']);
- const data={members:['Test One','Test Two','Test Three','Test Four'].map((name,i)=>({name,idNumber:'00000000000'+i,dob:['2000-02-29','1982-12-31','1998-01-01','2012-07-15'][i],gender:i%2?'Male':'Female'})),mobile:'0000000000',email:'family@example.com',address:'Example road',address2:'Test lane',city:'Test City',state:'Test State',country:'India',pincode:'000000'};
+ const data={members:['Test One','Test Two','Test Three','Test Four'].map((name,i)=>({name,idNumber:["200000000009","200000000013","200000000021","200000000032"][i],dob:['2000-02-29','1982-12-31','1998-01-01','2012-07-15'][i],gender:i%2?'Male':'Female'})),mobile:'0000000000',email:'family@example.com',address:'Example road',address2:'Test lane',city:'Test City',state:'Test State',country:'India',pincode:'000000'};
  const aes=await crypto.subtle.generateKey({name:'AES-GCM',length:256},true,['encrypt']);
  const iv=crypto.getRandomValues(new Uint8Array(12));
  const wrapped=await crypto.subtle.encrypt({name:'RSA-OAEP'},pub,await crypto.subtle.exportKey('raw',aes));
@@ -39,6 +41,7 @@ const {createInvite,decryptReply,api,validateFamily,birthAge}=globalThis.helpers
  assert.throws(()=>validateFamily({...data,members:[]}));
  assert.throws(()=>validateFamily({...data,mobile:'123456789012'}));
  global.Option=class {};
+ assert.throws(()=>validateFamily({...data,members:[{...data.members[0],idNumber:'200000000000'}]},true),/checksum/);
  const nodes={},db={familyInvite:invite,profiles:[{id:'original',name:'Existing'}],families:[]};
  global.document={querySelector:()=>({}),getElementById:id=>nodes[id]??={replaceChildren(){},querySelectorAll:()=>[],click(){this.task=this.onclick()}}};
  global.chrome={storage:{local:{get:async()=>db,set:async v=>Object.assign(db,v),remove:async k=>delete db[k]}}};
@@ -49,8 +52,8 @@ const {createInvite,decryptReply,api,validateFamily,birthAge}=globalThis.helpers
  await nodes.inviteCheck.task;
 
  assert(nodes.inviteNames.textContent.includes('29/02/2000'));
- assert(nodes.inviteNames.textContent.includes('•••• 0001'));
- assert(!nodes.inviteNames.textContent.includes('000000000001'));
+ assert(nodes.inviteNames.textContent.includes('•••• 0013'));
+ assert(!nodes.inviteNames.textContent.includes(data.members[1].idNumber));
  await nodes.inviteSave.onclick();
  assert.equal(db.profiles.length,1);
  await ProfileStorage.unlock('temporary-test');
