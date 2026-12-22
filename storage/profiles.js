@@ -31,14 +31,22 @@ const ProfileStorage = (() => {
       return p;
     }));
   }
-  async function saveProfile(profile) {
-    const profiles = await stored();
+  async function prepare(profile) {
     if (vault && !key) throw new Error('Unlock IDs before editing profiles.');
     const p = {...profile, id:profile.id || crypto.randomUUID()};
     if (vault) {
       if (p.idNumber) p.sealedId = await seal(key,p.id,p.idNumber);
       delete p.idNumber;
     }
+    return p;
+  }
+  async function prepareFamily(members) {
+    await stored();
+    return Promise.all(members.map(prepare));
+  }
+  async function saveProfile(profile) {
+    const profiles = await stored();
+    const p = await prepare(profile);
     const index = profiles.findIndex(item => item.id === p.id);
     if (index < 0) profiles.push(p);
     else profiles[index] = p;
@@ -76,6 +84,6 @@ const ProfileStorage = (() => {
     if (vault && !key) throw new Error('Unlock first');
     await chrome.storage.local.set({profiles:profiles.filter(p => p.id !== id)});
   }
-  return {getProfiles,saveProfile,deleteProfile,enable,unlock,disable,
+  return {getProfiles,prepareFamily,saveProfile,deleteProfile,enable,unlock,disable,
     lock() { key = null; }, get enabled() { return !!vault; }, get locked() { return !!vault && !key; }};
 })();

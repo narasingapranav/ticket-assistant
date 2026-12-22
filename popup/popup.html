@@ -29,7 +29,7 @@
 <div class="flex-header"><h2>Pilgrims <small id="count"></small></h2><button id="familyBtn" class="text-btn">＋ Add family</button><button id="newProfileBtn" class="text-btn">＋ Add pilgrim</button></div>
 <details id="invites">
   <summary>Request family details</summary>
-  <p>One reply per link • Valid for 24 hours. Share privately. Add Aadhaar locally after import.</p>
+  <p>One reply per link • Valid for 24 hours. Share privately. Each pilgrim enters their own Aadhaar. Contact details apply to everyone.</p>
   <button class="primary-btn" id="inviteNew">Create family link</button>
   <div id="inviteActive" hidden>
     <input id="inviteLink" aria-label="Family link" readonly>
@@ -38,6 +38,7 @@
     <div id="inviteReview" hidden>
       <p id="inviteNames"></p>
       <label>Family name<input id="inviteTitle" maxlength="48" value="My family"></label>
+      <p id="invitePrivacy" hidden>Photo ID lock is off. Saving stores full Aadhaar numbers on this device without encryption. Enable the lock in Settings for encrypted storage.</p>
       <button class="primary-btn" id="inviteSave">Save as new family</button>
     </div>
     <button class="text-btn" id="inviteCancel">Revoke link and discard reply</button>
