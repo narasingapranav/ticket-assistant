@@ -15,18 +15,16 @@ async function serviceSettings() {
     link.rel = 'noopener';
     const when = document.createElement('small');
     const {time,label}=entries[i];
-    when.textContent = time ? ist(time)+(label==='Monthly estimate'?' · estimated':' · '+label) : 'Check TTD for availability';
-    link.append(when);
-    const rule=monthlyRule(data,i);
-    if(rule){
-      const pattern=document.createElement('small');
-      const [day,clock]=rule;
+    if(time&&label==='Monthly estimate'){
+      const [day,clock]=monthlyRule(data,i);
       const suffix=day>=11&&day<=13?'th':({1:'st',2:'nd',3:'rd'}[day%10]||'th');
       const [hour,minutes]=clock.split(':').map(Number);
       const timeText=(hour%12||12)+(minutes?':'+String(minutes).padStart(2,'0'):'')+(hour<12?' AM':' PM');
-      pattern.textContent=(data.monthly?.[i===20?2:i]?'Custom · ':'Usually ')+day+suffix+' of each month · '+timeText+' IST';
-      link.append(pattern);
+      when.textContent=(data.monthly?.[i===20?2:i]?'Custom · ':'Usually ')+day+suffix+' of each month · '+timeText+' IST';
+    }else{
+      when.textContent=time?ist(time)+' · '+label:'Check TTD for availability';
     }
+    link.append(when);
     byId('services').append(link);
   });
   byId('search').oninput();

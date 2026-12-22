@@ -100,5 +100,12 @@ chrome.tabs = {query:async()=>[{id:1}], sendMessage:async (id,m)=>{
   result.textContent+=data.monthly[3][0]===26?' PASS recurring override':' FAIL recurring override';
   await el('resetMonth').onclick();
   result.textContent+=el('monthDay').value==='23'?' PASS reset':' FAIL reset';
+  data.notices={3:Date.now()+86400000};
+  data.monthly={10:[23,'10:00']};
+  await serviceSettings();
+  const cards=[...el('services').children];
+  const single=cards.every(card=>card.querySelectorAll('small').length===1);
+  result.textContent+=single&&cards[3].textContent.includes('TTD notice')&&!cards[3].textContent.includes('each month')&&
+    cards[10].textContent.includes('23rd of each month')&&cards[0].textContent.includes('Manual')?' PASS single schedule':' FAIL single schedule';
 })();
 </script>
