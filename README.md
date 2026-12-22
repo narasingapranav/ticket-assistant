@@ -1,68 +1,44 @@
-# TicketAssist
+# TicketAssist 0.5.4
 
-TicketAssist is a Chrome extension for saving traveler details and filling them into supported temple booking forms. It keeps profile data in browser storage and only fills recognized fields on supported pages.
-
-## Features
-
-- Save multiple traveler profiles locally in Chrome storage
-- Select one or more saved profiles from the extension popup
-- Detect supported booking pages automatically
-- Fill common pilgrim fields such as name, gender, age, ID type, ID number, mobile, email, city, state, country, and pincode
-- Positional field guessing was removed.
-- Fields that cannot be identified are reported as missing instead of guessed.
-- TTD selectors must be re-checked after any TTD website change.
-
-TTD selectors are unverified against the live site and must be checked against the real booking form before live use.
-
-## Safety and scope
-
-This extension is purposely limited to form filling. It does not submit bookings, complete payments, or perform any booking workflow on its own. It only reads the current page and writes values into target form inputs when they are detected.
-
-## Supported pages
-
-The extension is configured to work with:
-
-- Tirupati Balaji booking pages
-- TT Devasthanams booking pages
-
-## Project structure
-
-- `manifest.json` – Chrome extension manifest
-- `content/` – page detection and autofill logic
-- `adapters/` – site-specific field mappings
-- `popup/` – popup UI and profile management
-- `storage/` – browser-local profile storage
-- `icons/` – extension icons
-- `LICENSE` – MIT license file
+Unofficial local Chrome extension for entering saved pilgrim details on TTD. No voucher, account with the extension, tracking or remote profile storage.
 
 ## Installation
 
-1. Open `chrome://extensions` in Google Chrome.
-2. Enable Developer mode.
-3. Click Load unpacked.
-4. Select the project folder containing `manifest.json`.
-## Typical workflow
+For an existing unpacked installation update the same directory and reload TicketAssist in chrome://extensions. Refresh TTD tabs before starting a booking. For a new copy, extract the ZIP, enable Developer mode and choose Load unpacked on the directory containing manifest.json. A different folder can create a different installation with separate profile storage.
 
-1. Save a traveler profile from the popup.
-2. Open a supported booking form.
-3. Select the desired saved profile(s).
-4. Click Fill Form.
-5. Verify the information and continue manually.
+## Add family
 
-## Development notes
+Select Add family, choose existing pilgrims or save new ones, then save the group. Four is the default size. Use the saved family selector to recall the members in profile order. The first selected member is the default shared contact. Check that the number of selected members matches the TTD form.
 
-This repository is a browser extension prototype intended for local testing and extension development. It uses Chrome storage for persistence and context-specific selectors to map common form fields to saved profile data.
+## Aadhaar entry
 
-## Future improvements
+New profiles default to Aadhaar. Enter 12 digits directly. Spaces and hyphens are removed. Use Change ID type only for another document. Previously saved explicit proof types are retained. Instant fill checks the selected proof for the same pilgrim before entering the number. Review the number before continuing.
 
-Possible enhancements include:
+## Dropdowns and phone numbers
 
-- better multi-profile validation and duplicate handling
-- more resilient selectors for layout variations
-- support for additional booking portals
-- profile import/export
-- cleaner UX and status messaging
+TicketAssist uses Chrome's debugger permission for native dropdown clicks. This is a broad browser permission. The implementation attaches only to the active HTTPS ttdevasthanams.ap.gov.in tab on a dropdown fill request. The worker checks the current form URL and original document even after dashboard navigation. The content script verifies the recognized field, then locates the exact matching visible option. The worker sends mouse clicks and detaches after each selection, including failures. Chrome can briefly display a debugging banner. If the debugger is unavailable, select the matching option manually.
 
-## License
+A saved Indian mobile can include +91, spaces, hyphens or a leading zero. For Sapthagiri choose the magazine language in the first selected profile. Save state and country as displayed in the portal. Choose the subscription type and review the amount yourself.
 
-This project is licensed under the MIT License. See [LICENSE](LICENSE) for details.
+## Using the extension
+
+- Save profiles and select them in display order. Use Shared contact to select one person's contact details for the first row. A saved birth date calculates age today in India. Check any service-specific age cutoff.
+- Open Services & opening reminders. Each shortcut goes through an official service card so TTD can set its flow. If a card changes or the browser blocks a secondary tab, choose the card manually. Sign in, select the date, add rows and handle agreements yourself.
+- On the pilgrim step, click Instant fill or Paste mode. For Paste, click the button and press Ctrl+V or Cmd+V. Select tries the saved dropdown choice. A checkmark means the displayed value matched. Red means review it. For a red Choose button, open the TTD dropdown and choose the matching option manually. Esc removes helpers. They also expire in ten minutes or on navigation. A failed paste triggers a direct fill attempt on the same field if safe. If both methods fail, type manually. Popup copy buttons are available even without form detection.
+- Review every field before you continue. Row recognition uses English labels, accessible names and common attributes. Locked rows still count. A conflicting name skips the row. Service-specific controls such as slots, transaction amounts and declarations remain manual. See LIVE-TESTS.md for actual coverage.
+
+## Reminders and timing
+
+Search the Services tab for a booking link. Expand the Opening reminders section to set times. Find Photo ID lock and Page timing in Settings. Enable reminders to request Chrome notifications 30, 15 and 5 minutes before an upcoming release. Keep Chrome running. Device sleep, browser throttling and system settings can delay or suppress alerts. Test delivery from the popup. Published times are tentative. The bundled schedule uses the TTD dashboard of 20 December 2026. Visiting the official dashboard refreshes recognized upcoming notices without a background fetch. Unrecognized notices, postponements and cancellations need manual verification. Set a future time in IST or reset the override. The timer shows browser document load and an approximate first paint after supported service transitions. It cannot affect queue position.
+
+## Privacy and updates
+
+Chrome local storage holds profile details. Optional photo ID protection uses Web Crypto AES-256-GCM, individual random IVs and a PBKDF2-SHA256 key derived from the password with a random salt and 600,000 iterations. Only the ID number is encrypted. Keep your password safe. There is no recovery. Unlock before editing. Closing the popup discards its key. Data already copied, displayed, or sent to an active helper may remain accessible. Use Escape and clear clipboard history on shared devices. Lock now also requests helper removal from open TTD tabs.
+
+Unpacked copies require manual updates. For a future Chrome Web Store installation, Chrome supplies updates. TicketAssist defers its own update reload while TTD tabs are open. Chrome controls browser restarts. Changes appear in the popup.
+
+## Development
+
+Run node tests/worker.cjs and node tests/dropdowns.cjs. Serve the repository locally with python -m http.server 8041 --bind 127.0.0.1 and open /tests/forms.html, /tests/features.html and /tests/popup.html. These use synthetic profiles. No build step is required.
+
+MIT license. See LICENSE.

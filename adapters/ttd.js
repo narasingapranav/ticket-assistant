@@ -1,144 +1,123 @@
-// Selectors unverified until tested on the live form.
-const TTDAdapter = {
-  name: "TTD",
+// Identify the visible details step independently of service routes and SPA navigation.
+const TTDAdapter = (() => {
+  const aliases = {
+    name: ['name', 'fullName', 'nameAsPerIdProof', 'nameAsPerPhotoIdProof', 'nameOfPilgrim'],
+    gender: ['gender', 'sex'],
+    age: ['age', 'ageInYears', 'ageYears'],
+    dob: ['dob', 'dateOfBirth', 'birthDate'],
+    idType: ['idType', 'idProof', 'photoId', 'photoIdProof', 'photoIdType', 'idProofType', 'photoIdProofType', 'proofType'],
+    idNumber: ['idNumber', 'idNo', 'proofNumber', 'proofNo', 'idProofNumber', 'idProofNo',
+      'photoIdNumber', 'photoIdNo', 'photoIdProofNumber', 'photoIdProofNo'],
+    mobile: ['mobile', 'mobileNumber', 'mobileNo', 'phone', 'phoneNumber', 'contactNumber'],
+    email: ['email', 'emailId', 'emailAddress'],
+    address: ['address'], address2: ['secondaddressline'],
+    city: ['city', 'town', 'cityTown'],
+    state: ['state', 'stateName'],
+    country: ['country', 'countryName'],
+    pincode: ['pincode', 'postalCode', 'zip', 'zipCode']
+  };
+  const personal = ['name', 'gender', 'dob', 'age', 'idType', 'idNumber'];
+  const contacts = Object.keys(aliases).filter(key => !personal.includes(key));
+  const lookup = new Map(Object.entries(aliases).flatMap(([key, names]) =>
+    names.map(name => [name.toLowerCase(), key])));
+  const selector = 'input,select,textarea,[role="combobox"],[aria-haspopup="listbox"]';
 
-  isFormPresent() {
-    if (!window.location.pathname.toLowerCase().includes('/agp/')) return false;
-    const firstPilgrimFields = TTDAdapter.fieldMap(0);
-    return Object.values(firstPilgrimFields)
-      .filter((getField) => getField())
-      .length >= 3;
-  },
-
-  fieldMap: (index) => {
-    const pilgrimSections = document.querySelectorAll(
-      '.pilgrim-section, [data-pilgrim], [class*="pilgrim" i], [class*="passenger" i]'
-    );
-    const section = pilgrimSections[index] || (index === 0 ? document : null);
-    const contactSection = document.querySelector(
-      '.contact-section, [data-contact-section], [class*="contact" i]'
-    ) || document;
-
-    const findField = (root, selectors, labels) => {
-      if (!root) return null;
-      for (const selector of selectors) {
-        const element = root.querySelector(selector);
-        if (element) return element;
-      }
-      const label = Array.from(root.querySelectorAll('label')).find((candidate) => {
-        const labelText = candidate.textContent.trim().toLowerCase().replace(/\s+/g, ' ');
-        return labels.some((text) => labelText === text || labelText.includes(text));
-      }
-      );
-      return label
-        ? label.control || label.parentElement?.querySelector('input, select, textarea')
-        : null;
-    };
-
-    const normalizeLabel = (text) => text
-      .replace(/\*/g, '')
-      .replace(/\s+/g, ' ')
-      .trim()
-      .toLowerCase();
-    const controlSelector = 'input, select, textarea, [role="combobox"], [aria-haspopup="listbox"]';
-    const findLabeledField = (labels, occurrence) => {
-      const wanted = labels.map(normalizeLabel);
-      const fields = [];
-      const candidates = Array.from(document.querySelectorAll('*'))
-        .filter((candidate) => wanted.includes(normalizeLabel(candidate.textContent || '')));
-
-      for (const candidate of candidates) {
-        let container = candidate;
-        for (let depth = 0; depth < 6 && container; depth++, container = container.parentElement) {
-          const control = container.matches(controlSelector)
-            ? container
-            : container.querySelector(controlSelector);
-          if (control && control.getClientRects().length > 0) {
-            if (!fields.includes(control)) fields.push(control);
-            break;
-          }
-        }
-      }
-      return fields[occurrence] || null;
-    };
-    const findNamedField = (name, occurrence) => Array.from(document.querySelectorAll(
-      `[name="${name}"]`
-    )).filter((element) => element.getClientRects().length > 0)[occurrence] || null;
-
-    const livePage = window.location.pathname.toLowerCase().includes('/agp/');
-    const labeled = (labels, occurrence) => livePage
-      ? findLabeledField(labels, occurrence)
-      : null;
-
-    const map = {
-      name: () => findNamedField('name', index) || labeled(['name', 'full name'], index) || findField(section, [
-        'input[name="name"]', 'input[name*="fullName" i]', 'input[id*="name" i]',
-        'input[placeholder*="name" i]'
-      ], ['full name', 'name']),
-      gender: () => findNamedField('gender', index) || labeled(['gender'], index) || findField(section, [
-        'select[name="gender"]', '[name*="gender" i]', '[id*="gender" i]'
-      ], ['gender']),
-      age: () => findNamedField('age', index) || labeled(['age'], index) || findField(section, [
-        'input[name="age"]', 'input[name*="age" i]', 'input[id*="age" i]',
-        'input[placeholder*="age" i]'
-      ], ['age']),
-      idType: () => findNamedField('idType', index) || labeled(['photo id proof', 'id proof type'], index) || findField(section, [
-        'select[name="idProofType"]', 'select[name="idType"]',
-        '[name*="proof" i]', '[id*="proof" i]'
-      ], ['id proof type', 'photo id proof', 'id proof']),
-      idNumber: () => findNamedField('idNumber', index) || labeled(['photo id number', 'id proof number', 'id number'], index) || findField(section, [
-        'input[name="idProofNumber"]', 'input[name="idNumber"]',
-        'input[name*="proofNumber" i]', 'input[id*="proofNumber" i]',
-        'input[placeholder*="id number" i]'
-      ], ['id proof number', 'id number'])
-    };
-
-    if (index === 0) {
-      map.mobile = () => findField(contactSection, [
-        'input[name="mobile"]', 'input[name*="mobile" i]', 'input[id*="mobile" i]',
-        'input[placeholder*="mobile" i]'
-      ], ['mobile number', 'mobile']);
-      map.email = () => findNamedField('pilgrimEmail', 0) || labeled(['email address', 'email'], 0) || findField(contactSection, [
-        'input[type="email"]', 'input[name="email"]', 'input[name*="email" i]'
-      ], ['email address', 'email']);
-      map.city = () => findNamedField('pilgrimCity', 0) || labeled(['city'], 0) || findField(contactSection, [
-        'input[name="city"]', 'input[name*="city" i]', 'input[id*="city" i]'
-      ], ['city']);
-      map.state = () => findNamedField('pilgrimState', 0) || labeled(['state'], 0) || findField(contactSection, [
-        'input[name="state"]', 'input[name*="state" i]', 'input[id*="state" i]'
-      ], ['state']);
-      map.country = () => findNamedField('pilgrimCountry', 0) || labeled(['country'], 0) || findField(contactSection, [
-        'input[name="country"]', 'input[name*="country" i]', 'input[id*="country" i]'
-      ], ['country']);
-      map.pincode = () => findNamedField('pilgrimPincode', 0) || labeled(['pincode', 'pin code'], 0) || findField(contactSection, [
-        'input[name="pincode"]', 'input[name="zip"]', 'input[name*="pin" i]',
-        'input[id*="pin" i]'
-      ], ['pin code', 'pincode', 'zip code', 'pin']);
+  function identify(el) {
+    const labels = [el.name, el.id, el.getAttribute("label"), el.getAttribute('formcontrolname'), el.getAttribute('aria-label'),
+      el.placeholder, ...Array.from(el.labels || [], label => {
+        const copy = label.cloneNode(true);
+        copy.querySelectorAll(selector).forEach(node => node.remove());
+        return copy.textContent;
+      })];
+    for (const id of (el.getAttribute('aria-labelledby') || '').split(/\s+/)) {
+      if (id) labels.push(document.getElementById(id)?.textContent);
     }
-
-    return map;
-  },
-
-  formatters: {
-    gender: (val, element) => {
-      if (element && element.tagName === 'SELECT') {
-        for (let opt of element.options) {
-          if (opt.text.trim().toLowerCase() === val.trim().toLowerCase() || opt.value.trim().toLowerCase() === val.trim().toLowerCase()) {
-            return opt.value;
-          }
-        }
+    // Some TTD labels are plain text siblings without a "for" association.
+    let parent = el.parentElement;
+    for (let i = 0; i < 3 && parent && parent.querySelectorAll(selector).length === 1; i++) {
+      for (const child of parent.children) {
+        if (!child.contains(el) && child.matches('label,span,div,p,small')) labels.push(child.textContent);
       }
-      return val;
-    },
-    idType: (val, element) => {
-      if (element && element.tagName === 'SELECT') {
-        const normalized = val.replace(/\s+card$/i, '').trim().toLowerCase();
-        const option = Array.from(element.options).find((opt) =>
-          [opt.text, opt.value].some((candidate) => candidate.trim().toLowerCase().replace(/\s+card$/i, '') === normalized)
-        );
-        return option ? option.value : val;
-      }
-      return val;
+      parent = parent.parentElement;
+    }
+    if (labels.some(s => /captcha|password|otp|one.time.code|cvv|cardholder|login|payment/i.test(s))) return;
+    for (const label of labels) {
+      if (!label) continue;
+      if (/^address[ _-]*(line[ _-]*)?2$/i.test(label)) return 'address2';
+      if (/^address[ _-]*(line[ _-]*)?[3-9]$/i.test(label)) return;
+      if (/address[ _-]*line[ _-]*1$/i.test(label)) return 'address';
+      const token = label.toLowerCase().replace(/[^a-z]/g, '')
+        .replace(/^(enter|select|pleaseenter|pleaseselect)/, '')
+        .replace(/^(primary|lead|main)?(pilgrims?|devotees?|passengers?|visitors?|applicant|guest|donor|sevak)(details|list|info)?/, '');
+      const key = lookup.get(token);
+      if (key) return key;
     }
   }
-};
+
+  function scan() {
+    if (/(?:^|\/)(?:login|userlogin|payment|checkout|hundi|donation|usses|profile|register)(?:\/|$)/i.test(location.pathname + '/' + location.hash.slice(1).split('?')[0])) return [];
+    const fields = [];
+    for (const el of document.querySelectorAll(selector)) {
+      if (!el.getClientRects().length || getComputedStyle(el).visibility !== 'visible' ||
+          el.closest('[hidden],[inert],[aria-hidden="true"],nav,footer,[role="listbox"]') ||
+          el.matches('[autocomplete="one-time-code"],[autocomplete^="cc-"],a,button[type="submit"],button:not([type])') ||
+          (el.tagName === 'INPUT' && !['text','number','tel','email','radio','date'].includes(el.type)) ||
+          (!el.matches('input,select,textarea') && el.querySelector('input,select,textarea'))) continue;
+      const key = identify(el);
+      if (!key || (el.type === 'date' && key !== 'dob') ||
+          (el.type === 'radio' && !['gender','idType'].includes(key))) continue;
+      fields.push({ key, el });
+    }
+
+    if (location.pathname === '/sapthagiri/pilgrim-details') {
+      const language = document.querySelector('input[name="language"][readonly]');
+      if (language?.getClientRects().length) fields.push({key:'language',el:language});
+    }
+    const names = fields.filter(f => f.key === 'name');
+    const rows = [];
+    for (const [i, anchor] of names.entries()) {
+      // Grow a row only while it contains a single name. Keep locked rows in order.
+      let root = anchor.el;
+      while (root.parentElement && root !== anchor.el.form && !names.some(n => n !== anchor && root.parentElement.contains(n.el))) {
+        root = root.parentElement;
+      }
+      let group = fields.filter(f => root.contains(f.el) && (f.el.form || f.el.closest('form')) === anchor.el.form);
+      if (names.length > 1 && !group.some(f => f !== anchor && personal.includes(f.key))) {
+        // Flat, repeated name-first layouts without row wrappers.
+        const next = names[i + 1];
+        group = fields.slice(fields.indexOf(anchor), next ? fields.indexOf(next) : undefined)
+          .filter(f => f.el.form === anchor.el.form);
+      }
+      const row = {};
+      for (const key of [...Object.keys(aliases),'language']) {
+        const matches = group.filter(f => f.key === key).map(f => f.el);
+        if (matches.length === 1 || (matches.length && matches.every(el => el.type === 'radio'))) {
+          row[key] = matches;
+        }
+      }
+      const identity = row.idNumber || row.idType || (row.gender && (row.age || row.dob));
+      rows.push(identity ? row : null);
+    }
+    if (!rows.some(Boolean)) return [];
+    if (rows[0]) {
+      for (const key of contacts) {
+        const matches = fields.filter(f => f.key === key);
+        if (matches.length === 1 && matches[0].el.form === rows[0].name[0].form) {
+          for (const row of rows) if (row) delete row[key];
+          rows[0][key] = [matches[0].el];
+        }
+      }
+    }
+    return rows;
+  }
+  // TTD can reject a value using an inline message without setting aria-invalid.
+  function hasError(el) {
+    if (el.validity?.valid === false || el.getAttribute('aria-invalid') === 'true') return true;
+    let box = el.parentElement;
+    for (let i = 0; i < 4 && box && box.querySelectorAll('input,select,textarea').length === 1; i++, box = box.parentElement) {
+      if (/\b(?:please (?:enter|select|provide)|invalid|not valid|is required|must be|already used)\b/i.test(box.innerText || '')) return true;
+    }
+    return false;
+  }
+  return { hasError, name: 'TTD', scan, isFormPresent: () => scan().length > 0 };
+})();

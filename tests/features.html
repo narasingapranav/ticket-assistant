@@ -1,0 +1,65 @@
+<!doctype html><meta charset="utf-8"><title>Feature checks</title>
+<pre></pre>
+<main><div class="qiuJGq_iconList"><div class="qiuJGq_label">Special Entry Darshan</div></div>
+<label>Full Name<input name="fullName"></label><label>Gender<input readonly name="gender"></label>
+<label>Age<input name="age" type="tel" maxlength="3"></label>
+<input name="addressLine1"><input name="addressLine2"><input name="subscriptionCost" readonly></main>
+<button id="start">Start paste</button>
+<script src="../services.js"></script>
+<script src="../content/dashboard.js"></script>
+<script src="../adapters/ttd.js"></script>
+<script src="../content/autofill.js"></script>
+<script src="../content/helpers.js"></script>
+<script src="../storage/profiles.js"></script>
+<script>
+const data={profiles:[{id:'a', name:'Test', idNumber:'TEST123'}]};
+window.chrome=window.chrome||{};
+chrome.storage={local:{get:async()=>structuredClone(data),set:async val=>Object.assign(data,structuredClone(val))}};
+const check=(v,s)=>document.querySelector('pre').textContent+=(v?'PASS ':'FAIL ')+s+'\n';
+const profile={name:'Test',gender:'Male',age:'34',address:'First',address2:'Second'};
+document.querySelector('#start').onclick=()=>FieldHelp.show([profile],TTDAdapter.scan(),true);
+(async()=>{
+  const n=readNotice('Special Entry Darshan (Rs.300) tickets for March-2027 will be available for booking w.e.f. 24.12.2026, 10:00 AM.');
+  check(n[0]===5 && n[1]===Date.parse('2026-12-24T04:30Z'),'IST notice');
+  check(Services.length===26 && serviceUrl(21).includes("more-services") && serviceCard(5)?.textContent===Services[5][0],'Service matching');
+  check(!readNotice('Special Entry Darshan (Rs.300) tickets cancelled'),'Reject unrelated notices');
+  check(openings({},Date.parse('2026-12-20')).filter(Boolean).length===10,'Ten shortcuts with published times');
+  const row=TTDAdapter.scan()[0];
+  check(row.address && row.address2 && !row.subscriptionCost,'Sapthagiri fields');
+  check(FieldHelp.show([profile],[row],true)===5,'Five helpers');
+  document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
+  check(!document.documentElement.querySelector(':scope > div'),'Escape cleanup');
+  row.age[0].oninput=e=>{ if(!e.isTrusted && e.data?.length!==1) e.target.value=''; };
+  check(await AutofillEngine.write(row.age,'age','34'),'Numeric input via browser edit or digit events');
+  row.age[0].value='';
+  row.age[0].oninput=e=>setTimeout(()=>e.target.value='',10);
+  check(!await AutofillEngine.write(row.age,'age','34'),'Delayed rejection');
+  const menu = row.gender[0];
+  menu.onclick=()=>{
+    const choice=document.createElement('li');
+    choice.className='test_listItem';
+    choice.textContent='Female';
+    choice.onclick=()=>{menu.value='Female';choice.remove();};
+    menu.after(choice);
+  };
+  check(await AutofillEngine.write([menu],'gender','Female'),'Read-only dropdown on compatible form');
+  const tel=document.createElement('input');
+  tel.type='tel';
+  tel.name='mobile';
+  tel.maxLength=10;
+  menu.after(tel);
+  check(await AutofillEngine.write([tel],'mobile','9000000000') && tel.value==='9000000000','Ten digit phone');
+  await ProfileStorage.enable('test password');
+  check(!JSON.stringify(data).includes('TEST123'),'Encrypted at rest');
+  ProfileStorage.lock();
+  check(!(await ProfileStorage.getProfiles())[0].idNumber,'Locked IDs blank');
+  await ProfileStorage.unlock('wrong password').catch(()=>{});
+  check(ProfileStorage.locked,'Wrong password refused');
+  await ProfileStorage.unlock('test password');
+  check((await ProfileStorage.getProfiles())[0].idNumber==='TEST123','Unlock');
+  await ProfileStorage.saveProfile({id:'a',name:'Test',idNumber:'TEST456'});
+  check(!JSON.stringify(data).includes('TEST456'),'Updated ID encrypted');
+  await ProfileStorage.disable();
+  check(data.profiles[0].idNumber==='TEST456' && !data.vault,'Remove lock');
+})().catch(e=>check(false,e.message));
+</script>

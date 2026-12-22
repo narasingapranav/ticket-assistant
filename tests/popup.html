@@ -1,0 +1,63 @@
+<!doctype html>
+<meta charset="utf-8">
+<link rel="stylesheet" href="../popup/popup.css"><title>Popup smoke test</title>
+<pre>Checking popup</pre>
+<script>
+const data = {profiles:[{id:'1',name:'Example',dob:'1995-01-01',idType:'Passport',address:'Test',mobile:'+91 90000-00000',language:'Telugu'}]};
+window.chrome = window.chrome || {};
+chrome.storage = {local:{get:async key=>structuredClone(data), set:async values=>Object.assign(data,values)}};
+chrome.tabs = {query:async()=>[{id:1}], sendMessage:async (id,m)=>{
+  if(m.action==='checkPage')return {isSupported:true,count:1};
+  document.querySelector('pre').textContent = m.profiles[0].age===String(new Date().getFullYear()-1995) &&
+    m.profiles[0].address==='Test' && m.profiles[0].language==='Telugu' && m.profiles[0].mobile==='9000000000' && document.querySelectorAll('#copies button').length===7 ? 'PASS popup' : 'FAIL popup';
+  return {success:false,error:'Test complete'};
+}};
+(async()=>{
+  const html = await (await fetch('../popup/popup.html')).text();
+  const doc = new DOMParser().parseFromString(html,'text/html');
+  document.body.append(...doc.body.children);
+  for(const url of ['../storage/profiles.js','../services.js','../popup/settings.js','../popup/popup.js']){
+    await new Promise(resolve=>{
+      const script = document.createElement('script');
+      script.src=url;
+      script.onload=resolve;
+      document.body.append(script);
+    });
+  }
+  document.dispatchEvent(new Event('DOMContentLoaded'));
+  await new Promise(resolve=>setTimeout(resolve,50));
+  const el = id => document.getElementById(id);
+  el('newProfileBtn').click();
+  if (!el('pidType').hidden || el('pidType').value!=='Aadhaar' || el('pidNumber').inputMode!=='numeric') throw Error('New profile default');
+  el('cancelProfileBtn').click();
+  document.querySelector('.edit-btn').click();
+  if (el('pidType').value!=='Passport') throw Error('Existing passport changed');
+  document.querySelector('#saveProfileBtn').click();
+  await new Promise(resolve=>setTimeout(resolve,50));
+  el('fillFormBtn').click();
+  await new Promise(resolve=>setTimeout(resolve,50));
+  const result=document.querySelector('pre');
+  el('newProfileBtn').click();
+  el('pname').value='Second example';
+  el('pidNumber').value='0000 0000-0000';
+  el('saveProfileBtn').click();
+  await new Promise(resolve=>setTimeout(resolve,100));
+  result.textContent += data.profiles.some(p=>p.idType==='Aadhaar' && p.idNumber==='000000000000') ? ' PASS direct Aadhaar' : ' FAIL direct Aadhaar';
+  el('familyBtn').click();
+  const pause = () => new Promise(resolve=>setTimeout(resolve,100));
+  if (el('familySize').value!=='4') throw Error('Default size');
+  const members = el('members').querySelectorAll('input');
+  for (const checkbox of members) if (!checkbox.checked) checkbox.click();
+  for (const name of ['Third','Fourth']) {
+    el('addMember').click();
+    el('pname').value=name;
+    el('saveProfileBtn').click();
+    await pause();
+  }
+  el('familySave').click();
+  await pause();
+  const group = data.families?.[0];
+  result.textContent += group?.ids.length===4 && data.selectedProfileIds.length===4 &&
+    data.selfId===group.ids[0] && data.profiles.length===4 ? ' PASS family' : ' FAIL family';
+})();
+</script>

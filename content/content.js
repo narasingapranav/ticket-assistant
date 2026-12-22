@@ -1,53 +1,46 @@
-let formDetectedAt = null;
-
-chrome.runtime.onMessage.addListener(async (request, sender, sendResponse) => {
+let filling = false;
+chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
+  if (request.action === 'hideHelpers') { FieldHelp.clear(); sendResponse(true); return; }
+  if (!['checkPage', 'fillForm'].includes(request.action)) return;
+  const supported = location.protocol === 'https:' &&
+    /(^|\.)(tirupatibalaji|ttdevasthanams)\.ap\.gov\.in$/i.test(location.hostname);
+  const rows = supported ? TTDAdapter.scan() : [];
+  const detected = performance.now();
   if (request.action === 'checkPage') {
-    const adapter = determineAdapter();
-    sendResponse({ 
-      isSupported: !!adapter, 
-      adapterName: adapter ? adapter.name : null,
-      detectedAt: formDetectedAt
-    });
-    return true;
+    const nav = performance.getEntriesByType('navigation')[0];
+    const queued = !rows.length && /placed in a virtual queue/i.test(document.body.innerText);
+    sendResponse({ queued, serviceLoad, load: nav?.loadEventEnd || nav?.domContentLoadedEventEnd, isSupported: !!rows.length, adapterName: 'TTD', count: rows.length });
+    return;
   }
-  
-  if (request.action === 'fillForm') {
-    const adapter = determineAdapter();
-    if (!adapter) {
-      sendResponse({ success: false, error: "Not a supported booking page." });
-      return true;
-    }
-    
-    if (typeof AutofillEngine !== 'undefined') {
-      // Support array of profiles
-      const profilesToFill = request.profiles || (request.profile ? [request.profile] : []);
-      const fillReceivedAt = performance.now();
-      const stats = await AutofillEngine.fill(profilesToFill, adapter);
-      stats.timing.formDetectedAt = formDetectedAt;
-      stats.timing.fillReceivedAt = fillReceivedAt;
-      stats.timing.fieldsCompletedAt = performance.now();
-      sendResponse({ success: true, stats: stats });
-    } else {
-      sendResponse({ success: false, error: "Autofill engine not loaded." });
-    }
-    return true; 
+  if (!rows.length || filling) {
+    sendResponse({ success: false, error: filling ? 'Fill already running' : 'Open pilgrim details or use Copy.' });
+    return;
   }
+  FieldHelp.clear();
+  if (request.pasteMode) {
+    const remaining = FieldHelp.show(request.profiles, rows, true);
+    sendResponse({ pasteMode: true, remaining });
+    return;
+  }
+  filling = true;
+  AutofillEngine.fill(request.profiles, TTDAdapter).then(async stats => {
+    await new Promise(resolve => setTimeout(resolve, 160));
+    const current = TTDAdapter.scan();
+    stats.remaining = FieldHelp.show(request.profiles, current, false);
+    // A later control can reset a previous row or cause a validation warning.
+    for (const {index,key} of stats.accepted) {
+      const nodes = current[index]?.[key];
+      if (nodes && FieldHelp.correct(nodes,key,request.profiles[index][key])) continue;
+      stats.filled--;
+      stats.missingFields.push('P' + (index+1) + ' ' + key + ' changed or rejected by TTD');
+    }
+    delete stats.accepted;
+    stats.missingCount = stats.missingFields.length;
+    stats.timing.formDetectedAt = detected;
+    stats.timing.fillReceivedAt = detected;
+    stats.timing.fieldsCompletedAt = performance.now();
+    sendResponse({ success: true, stats });
+  }).catch(() => sendResponse({ success: false, error: 'Check the form. Some fields may need manual entry.' }))
+    .finally(() => { filling = false; });
+  return true;
 });
-
-function determineAdapter() {
-  const hostname = window.location.hostname.toLowerCase();
-  const isSupportedHost = hostname === 'tirupatibalaji.ap.gov.in' ||
-    hostname.endsWith('.tirupatibalaji.ap.gov.in') ||
-    hostname === 'ttdevasthanams.ap.gov.in' ||
-    hostname.endsWith('.ttdevasthanams.ap.gov.in');
-
-  if (isSupportedHost &&
-      typeof TTDAdapter !== 'undefined' && TTDAdapter.isFormPresent()) {
-    if (formDetectedAt === null) {
-      formDetectedAt = performance.now();
-    }
-    return TTDAdapter;
-  }
-
-  return null;
-}

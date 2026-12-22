@@ -1,0 +1,985 @@
+<!doctype html>
+<html lang="en"><head><meta charset="UTF-8"><title>TicketAssist</title>
+<style>* {box-sizing:border-box}
+[hidden],.hidden {display:none!important}
+:root {--ink:#352336;--muted:#736570;--wine:#812f53;--line:#e7deda;--paper:#fbf8f4;accent-color:var(--wine);scrollbar-width:thin}
+body {margin:0;width:396px;height:590px;background:var(--paper);color:var(--ink);font:14px/1.45 "Segoe UI",system-ui,sans-serif;display:flex;flex-direction:column}
+header {display:grid;grid-template-columns:max-content minmax(0,1fr);overflow:hidden;background:linear-gradient(115deg,#35172f,#762d50);padding:17px 20px;color:#fff7ea;flex:none}
+h1,h2,h3 {font: bold 23px/1.25 Georgia,serif;margin:0;letter-spacing:-.5px}
+h1,header a,button,nav,.contact,.flex-header,.profile-item,.profile-item label,.actions,.status-header,.stats-grid,.form-actions,.right-actions {display:flex;align-items:center;gap:8px}
+h1 {font-size:26px;grid-column:1}
+a {color:var(--wine)}
+header a {grid-column:1;width:fit-content;font-size:13px;color:#ffe2ac;text-decoration:none;margin-top:5px;font-weight:600;gap:4px}
+header a svg {width:15px}
+header a:hover {text-decoration:underline}
+.scene {grid-column:2;grid-row:1/3;align-self:end;justify-self:end;width:calc(100% + 12px);max-width:204px;margin:0 -20px -17px 0;pointer-events:none}
+button,input,select {font:inherit;color:inherit}
+button,summary {cursor:pointer;font-weight:600}
+button {border:0;background:none;justify-content:center;padding:8px 12px;border-radius:9px;color:var(--wine)}
+button:hover,summary:hover,#services a:hover,.profile-item:hover {background:#faf0ef}
+button:disabled {opacity:.55;cursor:default}
+:focus-visible {outline:3px solid #b9712f;outline-offset:1px}
+nav {gap:0;background:white;border-bottom:1px solid var(--line);padding:0 12px}
+nav button {flex:1;color:var(--muted);border-radius:0;padding:13px 0;border-bottom:3px solid transparent}
+nav [aria-pressed=true] {color:var(--wine);border-color:var(--wine)}
+main {padding:16px 18px;overflow:auto;scrollbar-width:thin;scrollbar-color:#d6c3ca transparent}
+.flex-header,.contact,.status-header,.form-actions,.stats-grid {justify-content:space-between}
+.flex-header,main>h2 {margin-bottom:12px}
+.text-btn {padding:7px 9px;background:#f4e7eb;font-size:13px;display:inline-flex}
+small {font:400 12px/1.5 "Segoe UI",system-ui,sans-serif;letter-spacing:0;color:var(--muted)}
+#count {margin-left:4px;vertical-align:middle}
+section,details {background:white;border:1px solid var(--line);border-radius:13px;box-shadow:0 2px 4px #45193405}
+#profileList {max-height:158px;overflow:auto;scrollbar-width:thin}
+.empty {display:grid;justify-items:center}
+.profile-item {padding:0 9px 0 14px;min-height:58px}
+.profile-item:first-child {border-radius:12px 12px 0 0}
+.profile-item+.profile-item,.contact,#services a+a {border-top:1px solid var(--line)}
+.profile-item:has(:checked) {background:#fff8f6}
+.profile-item label {flex:1;gap:12px;font-size:15px;cursor:pointer;font-weight:600;padding:8px 0;overflow-wrap:anywhere}
+small:not(#count) {display:block}
+input[type=checkbox] {width:17px;height:17px;margin:0;vertical-align:middle;flex:none;cursor:pointer}
+.edit-btn {padding:10px}
+.contact {padding:10px 14px;font-weight:600;font-size:13px}
+.contact select {width:55%;font-weight:400}
+input:not([type=checkbox]),select {background:white;border:1px solid #d8ccd1;border-radius:8px;width:100%;height:37px;padding:6px 9px;min-width:0}
+input:read-only:not([type=checkbox]) {background:var(--paper)}
+.actions {margin:14px 0;gap:10px}
+.actions button {height:44px}
+.actions .primary-btn {flex:1}
+.primary-btn {background:var(--wine);color:white;box-shadow:0 2px 4px #54193922}
+.primary-btn:hover {background:#692440}
+.secondary-btn {background:white;border:1px solid #d9c4cd}
+.status-section {padding:12px 14px;color:var(--muted);font-size:13px}
+#statusText:before {content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#c98530;margin-right:9px}
+#statusText.ready:before {background:#218062}
+.stats-grid {margin-top:8px}
+#fieldsFilled {color:#087548}
+#fieldsMissing,#missingFieldsList,.text-danger {color:#a23531}
+#missingFieldsList:not(:empty) {margin-top:8px;overflow-wrap:anywhere}
+details {padding:12px 14px;margin:10px 0;font-size:13px}
+summary {margin:-12px -14px;list-style:none;padding:12px 14px;border-radius:12px;font-size:14px}
+summary:after {content:"";float:right;width:7px;height:7px;border:solid var(--wine);border-width:0 2px 2px 0;transform:rotate(45deg);margin:4px}
+details[open] summary {margin-bottom:5px}
+details[open] summary:after {transform:rotate(225deg);margin-top:8px}
+details input,details select,details button,#notice:not(:empty),#lockStatus:not(:empty) {margin:6px 3px 6px 0}
+#copies div {font-weight:600;overflow-wrap:anywhere}
+#copies button {display:inline-block;background:#f8eff1;padding:5px 8px;text-transform:capitalize}
+.timing-grid {display:grid;gap:5px}
+.timing-grid strong {float:right}
+#services {margin-top:12px;overflow:hidden}
+#services a {display:block;padding:10px 14px;text-decoration:none;font-weight:600;color:var(--ink)}
+#services a:after {content:"↗";float:right;margin-top:-32px;color:var(--wine)}
+#services a {padding-right:30px}
+#services a:after {margin-right:-18px}
+.overlay {position:fixed;inset:0;background:var(--paper);z-index:1;max-width:396px;max-height:590px}
+.modal-content {height:100%;overflow:auto;scrollbar-width:thin;scroll-padding:72px 0}
+h3,.form-actions {position:sticky;top:0;z-index:1;background:#421c39;color:white;padding:15px 18px}
+.form-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:16px 18px;gap:12px}
+.full-width {grid-column:1/-1}
+h4 {margin:6px 0 0;color:var(--wine);font-size:16px}
+.input-group label {display:block;font-weight:600;margin-bottom:4px;font-size:13px}
+.form-actions {top:auto;bottom:0;background:white;border-top:1px solid var(--line);padding:12px 18px}
+.right-actions {margin-left:auto}
+.right-actions button {min-width:82px}
+
+/* First visit: keep the next action visible without disabled booking controls. */
+#pilgrims:has(.empty) :is(.flex-header,.contact,.actions,details) {display:none}
+#profileList:has(.empty) {max-height:none}
+.empty {text-align:center;padding:32px 20px;gap:10px;font-size:14px}
+.empty strong {font:bold 22px/1.25 Georgia,serif;color:var(--ink)}
+.empty svg {width:54px;height:54px;padding:13px;color:var(--wine);border-radius:50%;background:#f8e9e5}
+.empty span {max-width:260px}
+.empty button {margin-top:10px;padding:11px 24px;font-size:14px}
+#pilgrims:has(.empty) .status-section {margin-top:14px}
+.actions button,nav button,#newProfileBtn {white-space:nowrap}
+#fillTime:empty {display:none}
+@media (max-width:360px) {
+  header {padding:14px}
+  h1 {font-size:23px;gap:5px}
+  h1 svg {width:21px}
+  nav {padding:0 4px}
+  nav button {font-size:13px;gap:4px}
+  main {padding:12px}
+  .actions button {padding:8px;font-size:13px;gap:4px}
+  #count:not(:empty) {display:block;margin:0}
+  .contact {padding:10px;gap:4px}
+  .contact select {flex:1}
+  .form-actions {padding:10px;gap:4px}
+  .right-actions button {min-width:0}
+}
+@media (max-width:310px) {
+  #pilgrims details {margin-bottom:0}
+  .actions {margin:10px 0}
+  .status-section {padding:10px}
+  .scene,nav svg,.actions svg {display:none}
+  .empty {padding:24px 12px}
+  .empty strong {font-size:19px}
+  .contact {display:grid;grid-template-columns:1fr}
+  .contact select {width:100%}
+  .actions {gap:6px}
+  .actions button {flex:1;padding:6px 2px}
+  .flex-header h2 {font-size:18px}
+  #newProfileBtn {font-size:12px;padding:7px 5px}
+  .form-grid {grid-template-columns:minmax(0,1fr);padding:12px}
+  .form-actions button {padding:7px}
+  .stats-grid {flex-wrap:wrap}
+}
+
+.proof-heading {display:flex;align-items:baseline;justify-content:space-between;gap:5px}
+#changeProof {padding:2px 4px;font-size:12px}
+#pidType {margin-bottom:8px}
+
+.flex-header {flex-wrap:wrap;gap:6px}
+.flex-header h2 {margin-right:auto}
+#count:not(:empty) {display:block;margin:0}
+#family label {display:block;margin:8px 0}
+#family input:not([type=checkbox]) {margin-top:4px}
+#members label {padding:6px 12px;overflow-wrap:anywhere}
+#members input {margin-right:10px}
+#families {margin-bottom:8px}
+.empty button+button {margin-top:0}
+html{background:#e8ded7;padding:3vh 0}body{max-width:100%;margin:auto;box-shadow:0 12px 40px #35172f27;border-radius:15px;overflow:hidden}.overlay{margin:3vh auto 0;border-radius:15px;overflow:hidden}body:after{content:"Preview · Sample data only";font-size:12px;color:#714059;position:absolute;top:calc(3vh + 602px);align-self:center}</style></head><body>
+<header>
+<h1><svg width="26" height="32" viewBox="0 0 26 32" aria-hidden="true"><path d="M2 2l5 21 6 6 6-6 5-21" stroke="#ffe1a3" fill="none" stroke-width="3.6"/><path d="M13 0l3 15-3 6-3-6Z" fill="#ff9965"/></svg>TicketAssist</h1>
+<a href="https://ttdevasthanams.ap.gov.in/" target="_blank" rel="noopener">Open TTD portal <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M7 6h11v11"/></svg></a>
+<svg class="scene" viewBox="0 0 225 98" aria-hidden="true">
+<circle cx="134" cy="71" r="62" fill="none" stroke="#f9cc8a" opacity=".32"/>
+<circle cx="134" cy="71" r="54" fill="#ffc283" opacity=".2"/>
+<path fill="#995369" d="M0 98Q50 74 69 65T122 71Q175 35 225 46V98Z"/>
+<path fill="#633154" d="M0 98Q48 91 84 75T157 80Q196 56 225 58V98Z"/>
+<g stroke="#ffda98" stroke-width="1.2" fill="#512345" stroke-linejoin="round">
+<g id="tower">
+<path d="M100 98V80L115 31H153L168 80V98Z"/>
+<path d="M113 31Q111 19 126 22Q134 16 142 22Q157 19 155 31ZM118 31V24M150 31V24"/>
+<path d="M120 22v-7"/><circle cx="120" cy="17" r="1.3" fill="#ffd994"/><path d="M127 22v-7"/><circle cx="127" cy="17" r="1.3" fill="#ffd994"/><path d="M134 22v-7"/><circle cx="134" cy="17" r="1.3" fill="#ffd994"/><path d="M141 22v-7"/><circle cx="141" cy="17" r="1.3" fill="#ffd994"/><path d="M148 22v-7"/><circle cx="148" cy="17" r="1.3" fill="#ffd994"/>
+<path d="M111 31h46l-3 3h-40ZM116 35v5m36 0v-5M128 40q6 -12 12 0M120 40v-5h4v5m20 0v-5h4v5"/><path d="M108 40h52l-3 3h-46ZM113 44v5m42 0v-5M128 49q6 -12 12 0M117 49v-5h4v5m26 0v-5h4v5"/><path d="M105 49h58l-3 3h-52ZM110 53v5m48 0v-5M128 58q6 -12 12 0M114 58v-5h4v5m32 0v-5h4v5"/><path d="M102 58h64l-3 3h-58ZM107 62v5m54 0v-5M128 67q6 -12 12 0M111 67v-5h4v5m38 0v-5h4v5"/><path d="M99 67h70l-3 3h-64ZM104 71v5m60 0v-5M128 76q6 -12 12 0M108 76v-5h4v5m44 0v-5h4v5"/><path d="M96 76h76l-3 3h-70ZM101 80v5m66 0v-5M128 85q6 -12 12 0M105 85v-5h4v5m50 0v-5h4v5"/>
+<path d="M125 98V85H143V98M129 98V89H139V98M94 80H174L170 84H98Z"/>
+</g>
+<use href="#tower" transform="translate(19 48) scale(.52)"/><use href="#tower" transform="translate(135 42) scale(.58)"/>
+<path d="M49 24v10m-5-5h10m123-15v8m-4-4h8m23 10v6m-3-3h6M77 42v6m-3-3h6"/>
+</g></svg></header>
+<nav aria-label="TicketAssist">
+<button data-page="pilgrims" aria-pressed="true"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 21v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2M12.5 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M16 4a4 4 0 0 1 0 7m2 4q4 1 4 6"/></svg>Pilgrims</button>
+<button data-page="catalog" aria-pressed="false"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2M7 3v4m10-4v4M3 10h18M7 14h2m4 0h3M7 17h2"/></svg>Services</button>
+<button data-page="settings" aria-pressed="false"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h4m6 0h8M3 17h9m6 0h3M13 7a3 3 0 1 1-6 0 3 3 0 1 1 6 0M18 17a3 3 0 1 1-6 0 3 3 0 1 1 6 0"/></svg>Settings</button>
+</nav>
+<main id="pilgrims">
+<div class="flex-header"><h2>Pilgrims <small id="count"></small></h2><button id="familyBtn" class="text-btn">＋ Add family</button><button id="newProfileBtn" class="text-btn">＋ Add pilgrim</button></div>
+<select id="families" aria-label="Select a saved family" hidden></select><section><div id="profileList"></div>
+<label class="contact">Shared contact<select id="self"></select></label></section>
+<div class="actions"><button id="fillFormBtn" class="primary-btn"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m14 2-11 12h8l-1 8 11-12h-8z"/></svg>Instant fill</button>
+<button id="pasteMode" class="secondary-btn" title="Show Paste buttons on TTD"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H5v16h14V5h-4M9 3h6v4H9zM9 12h6m-6 4h4"/></svg>Paste mode</button></div>
+<section class="status-section">
+<div class="status-header" role="status"><span id="statusText">Checking page…</span><span id="fillTime"></span></div>
+<div class="stats-grid" hidden>
+<span>Found <b id="fieldsFound"></b></span><span>Filled <b id="fieldsFilled"></b></span><span>Review <b id="fieldsMissing"></b></span>
+</div><div id="missingFieldsList" aria-live="polite"></div></section>
+<details><summary>Copy individual fields</summary><div id="copies"></div></details>
+</main>
+<main id="family" hidden>
+  <h2>Add family</h2>
+  <label>Family name<input id="familyName" maxlength="48" placeholder="My family"></label>
+  <label>Family size<input type="number" id="familySize" min="2" value="4"></label>
+  <p id="familyCount" role="status"></p>
+  <section id="members"></section>
+  <button id="addMember">＋ New pilgrim</button>
+  <small>New pilgrims are saved individually. The first selected member is the shared contact.</small>
+  <div class="actions"><button id="familyCancel" class="secondary-btn">Cancel</button><button id="familySave" class="primary-btn">Save family</button></div>
+</main>
+<main id="catalog" hidden>
+<h2>TTD services</h2>
+<details><summary>Opening reminders</summary>
+<p>Opening times are tentative. Visit the <a href="https://ttdevasthanams.ap.gov.in/home/dashboard" target="_blank">TTD dashboard</a> for fresh notices. Verify times before booking.</p>
+      <label><input type="checkbox" id="reminders"> Notify me 30, 15 and 5 minutes before</label>
+      <button class="text-btn" id="testReminder">Send a test reminder</button>
+      <div id="notice" role="status"></div>
+      
+      <label>Set a published time in IST<select id="serviceChoice"></select></label>
+      <input aria-label="Opening time in India" type="datetime-local" id="opening"><button class="text-btn" id="setTime">Save</button><button class="text-btn" id="clearTime">Reset</button>
+    </details><input id="search" type="search" placeholder="Search services" aria-label="Search services">
+<section id="services"></section><p id="noResults" hidden>No matching services.</p></main>
+<main id="settings" hidden><h2>Settings</h2>
+<details id="lockBox"><summary id="security">Photo ID lock</summary>
+      <p>Encrypt only ID numbers on this device. There is no password recovery. Unlock lasts until this popup closes. Already filled fields, clipboard history and active page helpers remain until cleared.</p>
+      <input type="password" id="password" autocomplete="off" placeholder="Master password">
+      <input type="password" id="confirmPassword" autocomplete="off" placeholder="Repeat password">
+      <button class="text-btn" id="lockAction">Enable</button>
+      <button class="text-btn" id="disableLock" hidden>Remove encryption</button>
+      <div role="status" id="lockStatus"></div>
+    </details>
+    <details><summary>Page timing</summary><div class="timing-grid">
+        <span>Detected <strong id="detectedTime">--</strong></span>
+        <span>Fill received <strong id="clickedTime">--</strong></span>
+        <span>Scan <strong id="scanTime">--</strong></span>
+        <span>DOM writes <strong id="domWritesTime">--</strong></span>
+        <span>Completed <strong id="completedTime">--</strong></span>
+      </div><p id="speed" class="hint"></p></details>
+    <details><summary>What’s new in 0.5.4</summary>
+      Save a family of four or adjust the size. Select the family before Instant fill. Save the country in your shared contact to enable dependent proof fields. Chrome may briefly show a debugging banner while selecting a dropdown. Unpacked copies need manual updates.
+      <div id="pending"></div>
+    </details>
+    </main><div id="profileForm" class="overlay hidden">
+      <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="formTitle">
+        <h3 id="formTitle">Edit Profile</h3>
+        <input type="hidden" id="pid">
+        
+        <div class="form-grid">
+          <div class="input-group full-width">
+            <label for="pname">Full Name</label>
+            <input type="text" id="pname" placeholder="Enter full name">
+          </div>
+          <div class="input-group">
+            <label for="pgender">Gender</label>
+            <select id="pgender">
+              <option value="">Select</option>
+              <option value="Male">Male</option>
+              <option value="Female">Female</option>
+            <option value="Transgender">Transgender</option><option value="Other">Other</option></select>
+          </div>
+          <div class="input-group">
+            <label for="page">Age</label>
+            <input type="number" id="page" placeholder="Age" min="0" max="125">
+          </div>
+          <div class="input-group full-width">
+            <label for="pdob">Birth date · calculates age automatically</label><input type="date" id="pdob">
+          </div>
+          <div class="input-group full-width">
+            <div class="proof-heading">
+              <label for="pidNumber" id="proofLabel">Aadhaar number</label>
+              <button id="changeProof" type="button" aria-expanded="false" aria-controls="pidType">Change ID type</button>
+            </div>
+            <select id="pidType" aria-label="Photo ID proof" hidden>
+              <option value="Aadhaar" selected>Aadhaar</option>
+              <option value="PAN">PAN</option>
+              <option value="VoterID">Voter ID</option>
+              <option value="Passport">Passport</option>
+              <option value="Driving Licence">Driving Licence</option>
+            </select>
+            <input type="text" id="pidNumber" placeholder="12-digit Aadhaar number" inputmode="numeric" autocomplete="off">
+          </div>
+          <h4 class="full-width">Contact details</h4><div class="input-group">
+            <label for="pmobile">Mobile Number</label>
+            <input type="text" id="pmobile" pattern="[0-9]{10}" placeholder="10 digits or +91">
+          </div>
+          <div class="input-group">
+            <label for="pemail">Email Address</label>
+            <input type="email" id="pemail" placeholder="name@gmail.com">
+          </div>
+          <div class="input-group">
+            <label for="paddress">Address</label><input id="paddress" type="text">
+          </div>
+          <div class="input-group">
+            <label for="paddress2">Address line 2</label><input id="paddress2" type="text"></div><div class="input-group"><label for="pcity">City</label>
+            <input type="text" id="pcity" placeholder="City">
+          </div>
+          <div class="input-group">
+            <label for="pstate">State</label>
+            <input type="text" id="pstate" placeholder="State">
+          </div>
+          <div class="input-group">
+            <label for="pcountry">Country</label>
+            <input type="text" id="pcountry" placeholder="Country">
+          </div>
+          <div class="input-group">
+            <label for="ppincode">PIN Code</label>
+            <input type="text" id="ppincode" pattern="[0-9]{6}" placeholder="PIN Code">
+          </div><div class="input-group full-width">
+            <label for="planguage">Sapthagiri magazine language (optional)</label>
+            <select id="planguage"><option value="">Choose on TTD</option><option>Telugu</option><option>Hindi</option><option>English</option><option>Kannada</option><option>Sanskrit</option><option>Tamil</option></select>
+          </div>
+          
+        </div>
+
+        <div class="form-actions">
+          <button id="deleteProfileBtn" class="text-btn text-danger">Delete</button>
+          <div class="right-actions">
+            <button id="cancelProfileBtn" class="secondary-btn">Cancel</button>
+            <button id="saveProfileBtn" class="primary-btn">Save</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  
+  <script>{const data={selectedProfileIds:['1','2'], profiles:[{id:'1', name:'Meera Rao',gender:'Female',age:'34',idType:'Aadhaar'},{id:'2',name:'Arun Rao',gender:'Male',age:'38',idType:'Passport'}]};
+const chrome={storage:{local:{get:async()=>structuredClone(data), set:async values=>Object.assign(data,values)}},tabs:{query:async()=>[{id:1}],sendMessage:async(id,m)=>m.action==='checkPage'?{isSupported:true,count:2}:{error:'Preview only. Open the extension to fill forms.'}},runtime:{sendMessage:async()=>false,getManifest:()=>({})}};
+// Only the open popup holds the non-extractable decryption key.
+const ProfileStorage = (() => {
+  let key, vault;
+  const bytes = n => crypto.getRandomValues(new Uint8Array(n));
+  const encode = text => new TextEncoder().encode(text);
+  async function derive(password, salt) {
+    const base = await crypto.subtle.importKey('raw', encode(password), 'PBKDF2', false, ['deriveKey']);
+    return crypto.subtle.deriveKey({name:'PBKDF2', salt:new Uint8Array(salt), iterations:600000, hash:'SHA-256'},
+      base, {name:'AES-GCM', length:256}, false, ['encrypt','decrypt']);
+  }
+  async function seal(secret, id, value) {
+    const iv = bytes(12);
+    const encrypted = await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:encode(id)}, secret, encode(value));
+    return {iv:[...iv], data:[...new Uint8Array(encrypted)]};
+  }
+  async function open(secret, id, record) {
+    const raw = await crypto.subtle.decrypt({name:'AES-GCM',iv:new Uint8Array(record.iv),additionalData:encode(id)},
+      secret, new Uint8Array(record.data));
+    return new TextDecoder().decode(raw);
+  }
+  async function stored() {
+    const data = await chrome.storage.local.get(['profiles','vault']);
+    if (JSON.stringify(vault) !== JSON.stringify(data.vault)) key = null;
+    vault = data.vault;
+    return data.profiles || [];
+  }
+  async function getProfiles() {
+    const profiles = await stored();
+    return Promise.all(profiles.map(async ({sealedId,...p}) => {
+      if (sealedId) p.idNumber = key ? await open(key,p.id,sealedId) : '';
+      return p;
+    }));
+  }
+  async function saveProfile(profile) {
+    const profiles = await stored();
+    if (vault && !key) throw new Error('Unlock IDs before editing profiles.');
+    const p = {...profile, id:profile.id || crypto.randomUUID()};
+    if (vault) {
+      if (p.idNumber) p.sealedId = await seal(key,p.id,p.idNumber);
+      delete p.idNumber;
+    }
+    const index = profiles.findIndex(item => item.id === p.id);
+    if (index < 0) profiles.push(p);
+    else profiles[index] = p;
+    await chrome.storage.local.set({profiles});
+    return p.id;
+  }
+  async function enable(password) {
+    const profiles = await stored();
+    if (vault || password.length < 10) throw new Error('Use at least 10 characters.');
+    const salt = [...bytes(16)];
+    const secret = await derive(password,salt);
+    const config = {salt, check:await seal(secret,'check','TicketAssist')};
+    for (const p of profiles) {
+      if (p.idNumber) p.sealedId = await seal(secret,p.id,p.idNumber);
+      delete p.idNumber;
+    }
+    await chrome.storage.local.set({profiles,vault:config});
+    vault = config;
+    key = secret;
+  }
+  async function unlock(password) {
+    await stored();
+    const secret = await derive(password,vault.salt);
+    await open(secret,'check',vault.check);
+    key = secret;
+  }
+  async function disable() {
+    const profiles = await getProfiles();
+    if (!key) throw new Error('Unlock first');
+    await chrome.storage.local.set({profiles,vault:null});
+    key = vault = null;
+  }
+  async function deleteProfile(id) {
+    const profiles = await stored();
+    if (vault && !key) throw new Error('Unlock first');
+    await chrome.storage.local.set({profiles:profiles.filter(p => p.id !== id)});
+  }
+  return {getProfiles,saveProfile,deleteProfile,enable,unlock,disable,
+    lock() { key = null; }, get enabled() { return !!vault; }, get locked() { return !!vault && !key; }};
+})();
+
+// Dashboard card text, notice prefix, and published opening in IST (dashboard, 20 Dec 2026).
+const Services = [
+  ['Seva Electronic Dip', /^Srivari Arjitha Sevas Electronic DIP/i, '2026-12-19T10:00'],
+  ['Arjitha Sevas', /^Srivari Arjitha Seva tickets quota/i, '2026-12-22T10:00'],
+  ['Online Sevas (Virtual Participation)', /^(The )?Online Seva \(Virtual/i, '2026-12-22T15:00'],
+  ['Angapradakshinam', /^Tirumala Angapradakshinam tokens/i, '2026-12-23T10:00'],
+  ['Differently Abled/Sr.Citizen Darshan', /^Senior Citizens? *\/ *Physically/i, '2026-12-23T15:00'],
+  ['Special Entry Darshan', /^Special Entry Darshan .*300/i, '2026-12-24T10:00'],
+  ['Accommodation', /^Tirumala and Tirupati Accommodation/i, '2026-12-24T15:00'],
+  ['Special Entry Darshan (Ammavari Temple)', /^Sri Padmavathi Ammavari Temple.*Special Entry Darshan/i, '2026-12-24T10:00'],
+  ['Sri Srinivasa Divyanugraha Homam', /^Sri Srinivasa Divyanugraha .*Homam/i, '2026-12-25T10:00'],
+  ['Sri PAT Virtual Seva (Online Participation)'],
+  ['Sapthagiri Magazine'],
+  ['Angapradakshinam (for Locals)'],
+  ['Swamyvari (e-hundi)'],
+  ['SV Pranadana Trust Donations - USSES (Udayasthamana Seva)'],
+  ['Ammavari (e-hundi)'],
+  ['Donor/USSES Privileges'],
+  ['Kalyanavedika'],
+  ['Panchagavya Products'],
+  ['Kalyanamandapam'],
+  ['TTD Temples', /^TTD - Local Temples Seva Quota/i, '2026-12-25T10:00'],
+  ['Srivari Temple(Virtual), Tirumala'],
+  ['Sri Padmavathi Ammavari Temple(Virtual), Tiruchanoor'],
+  ['SRIVANI and Other Trust Donations'],
+  ['Diaries/Calendars/Panchangam'],
+  ['Lease and Rental Payments'],
+  ['Demand Collection Balance']
+];
+const dashboardUrl = 'https://ttdevasthanams.ap.gov.in/home/dashboard';
+const directoryUrl = 'https://ttdevasthanams.ap.gov.in/home/more-services';
+function serviceUrl(i) {
+  return (i >= 20 ? directoryUrl : dashboardUrl) + '#ticketassist-' + i;
+}
+function readNotice(text) {
+  const i = Services.findIndex(([, pattern]) => pattern?.test(text));
+  if (i < 0 || /cancelled|postponed|closed|results/i.test(text)) return;
+  const m = text.match(/available.*?(?:w\.e\.f[.,]?|from)\s*(\d{1,2})[.-](\d{1,2})[.-](\d{4})(?:,|\s+at)?\s+(\d{1,2})[:.](\d{2})\s*(AM|PM)/i);
+  if (!m || +m[4] > 12 || +m[4] < 1 || +m[5] > 59) return;
+  const hour = +m[4] % 12 + (/pm/i.test(m[6]) ? 12 : 0);
+  const date = new Date(Date.UTC(+m[3], +m[2]-1, +m[1], hour, +m[5]));
+  if (date.getUTCDate() !== +m[1] || date.getUTCMonth() !== +m[2]-1) return;
+  return [i, date.getTime() - 330 * 60000];
+}
+function openings(data, now = Date.now()) {
+  return Services.map((service, i) => {
+    const source = i === 20 ? 2 : i;
+    const manual = data.manual?.[i];
+    const time = manual > now ? manual : data.notices?.[source] ?? Date.parse(Services[source][2] + '+05:30');
+    return time > now ? time : null;
+  });
+}
+function ist(time) {
+  return new Date(time).toLocaleString('en-IN', { timeZone:'Asia/Kolkata', day:'numeric', month:'short',
+    year:'numeric', hour:'numeric', minute:'2-digit' }) + ' IST';
+}
+
+const byId = id => document.getElementById(id);
+
+async function serviceSettings() {
+  const data = await chrome.storage.local.get(['manual','notices','reminders','pendingVersion']);
+  byId('reminders').checked = !!data.reminders;
+  byId('pending').textContent = data.pendingVersion ? 'Update waiting for TTD tabs to close.' : '';
+  const times = openings(data);
+  byId('services').replaceChildren();
+  Services.forEach(([title],i) => {
+    const link = document.createElement('a');
+    link.textContent = title;
+    link.href = serviceUrl(i);
+    link.target = '_blank';
+    link.rel = 'noopener';
+    const when = document.createElement('small');
+    when.textContent = times[i] ? ist(times[i]) + (data.manual?.[i] ? ' · manual' : ' · tentative') : 'Check TTD for availability';
+    link.append(when);
+    byId('services').append(link);
+  });
+  byId('search').oninput();
+}
+
+function lockDisplay() {
+  const {enabled,locked} = ProfileStorage;
+  byId('security').textContent = 'Photo ID lock · ' + (locked ? 'Locked' : enabled ? 'Unlocked' : 'Off');
+  byId('lockAction').textContent = locked ? 'Unlock' : enabled ? 'Lock now' : 'Enable encryption';
+  byId('password').hidden = enabled && !locked;
+  byId('confirmPassword').hidden = enabled;
+  byId('disableLock').hidden = !enabled || locked;
+}
+
+function bindSettings(refreshProfiles) {
+  Services.forEach(([title],i) => byId('serviceChoice').add(new Option(title,i)));
+  serviceSettings();
+  chrome.storage.onChanged?.addListener(changes => { if (changes.notices) serviceSettings(); });
+  byId('reminders').onchange = async e => {
+    await chrome.storage.local.set({reminders:e.target.checked});
+    byId('notice').textContent = e.target.checked ? 'Reminders on. Keep Chrome running.' : 'Reminders off.';
+  };
+  byId('testReminder').onclick = async () => {
+    const ok = await chrome.runtime.sendMessage({action:'testReminder'}).catch(() => false);
+    byId('notice').textContent = ok ? 'Sent. If hidden, check system notification settings.' : 'Check Chrome notification permissions.';
+  };
+  async function changeTime(clear) {
+    const {manual = {}} = await chrome.storage.local.get('manual');
+    const i = byId('serviceChoice').value;
+    const time = Date.parse(byId('opening').value + '+05:30');
+    if (clear) delete manual[i];
+    else if (time > Date.now()) manual[i] = time;
+    else { byId('notice').textContent = 'Enter a future time in India.'; return; }
+    await chrome.storage.local.set({manual});
+    byId('opening').value = '';
+    byId('notice').textContent = clear ? 'Restored published time.' : 'Saved ' + ist(time);
+    await serviceSettings();
+  }
+  byId('clearTime').onclick = () => changeTime(true);
+  byId('setTime').onclick = () => changeTime(false);
+
+  lockDisplay();
+  async function changeLock(remove) {
+    const message = byId('lockStatus');
+    const password = byId('password').value;
+    const store = ProfileStorage;
+    byId('lockAction').disabled = byId('disableLock').disabled = true;
+    try {
+      if (remove) {
+        if (!confirm('Store ID numbers without encryption on this device?')) return;
+        await store.disable();
+      } else if (store.locked) await store.unlock(password);
+      else if (store.enabled) store.lock();
+      else {
+        if (password !== byId('confirmPassword').value || password.length < 10) {
+          message.textContent = 'Enter matching passwords of at least 10 characters.';
+          return;
+        }
+        await store.enable(password);
+      }
+      byId('pidNumber').value = '';
+      if (store.enabled) {
+        const tabs = await chrome.tabs.query({url:chrome.runtime.getManifest().host_permissions});
+        await Promise.allSettled(tabs.map(t => chrome.tabs.sendMessage(t.id,{action:'hideHelpers'})));
+      }
+      await refreshProfiles();
+      lockDisplay();
+      message.textContent = byId('security').textContent;
+    } catch {
+      message.textContent = 'Unable to change lock. Check password and local storage.';
+    } finally {
+      byId('password').value = byId('confirmPassword').value = '';
+      byId('lockAction').disabled = byId('disableLock').disabled = false;
+    }
+  }
+  byId('lockAction').onclick = () => changeLock(false);
+  byId('disableLock').onclick = () => changeLock(true);
+}
+
+document.addEventListener('DOMContentLoaded', async () => {
+  const fillFormBtn = document.getElementById('fillFormBtn');
+  const newProfileBtn = document.getElementById('newProfileBtn');
+  const profileForm = document.getElementById('profileForm');
+  const saveProfileBtn = document.getElementById('saveProfileBtn');
+  const cancelProfileBtn = document.getElementById('cancelProfileBtn');
+  const deleteProfileBtn = document.getElementById('deleteProfileBtn');
+
+  const statusText = document.getElementById('statusText');
+  const fieldsFound = document.getElementById('fieldsFound');
+  const fieldsFilled = document.getElementById('fieldsFilled');
+  const fieldsMissing = document.getElementById('fieldsMissing');
+  const fillTime = document.getElementById('fillTime');
+  const missingFieldsList = document.getElementById('missingFieldsList');
+  const scanTime = document.getElementById('scanTime');
+  const domWritesTime = document.getElementById('domWritesTime');
+  const completedTime = document.getElementById('completedTime');
+  const detectedTime = document.getElementById('detectedTime');
+  const clickedTime = document.getElementById('clickedTime');
+
+  function navigate(id) {
+    for (const panel of document.querySelectorAll('main')) panel.hidden = panel.id !== id;
+    for (const button of document.querySelectorAll('nav button')) {
+      button.setAttribute('aria-pressed', String(button.dataset.page === id));
+    }
+  }
+  for (const button of document.querySelectorAll('nav button')) {
+    button.onclick = () => navigate(button.dataset.page);
+  }
+  byId('search').oninput = () => {
+    const query = byId('search').value.trim().toLowerCase();
+    for (const link of byId('services').children) {
+      link.hidden = !link.firstChild.textContent.toLowerCase().includes(query);
+    }
+    byId('noResults').hidden = !!byId('services').querySelector('a:not([hidden])');
+  };
+
+  let currentProfiles = [];
+  const dob = document.getElementById('pdob');
+  const age = document.getElementById('page');
+  const today = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Kolkata' });
+  dob.max = today();
+  function ageNow(date) {
+    const now = today();
+    return String(Number(now.slice(0, 4)) - Number(date.slice(0, 4)) - (now.slice(5) < date.slice(5)));
+  }
+  function updateAge() {
+    age.readOnly = !!dob.value;
+    if (dob.value) age.value = ageNow(dob.value);
+  }
+  dob.addEventListener('input', updateAge);
+
+  function mobileDigits(value) {
+    return String(value || '').trim().replace(/[()\s-]/g, '').replace(/^(?:\+?91|0)(?=\d{10}$)/, '');
+  }
+
+  function selectedProfiles() {
+    const selected = currentProfiles.filter((p, i) => document.querySelectorAll('.profile-checkbox')[i]?.checked)
+      .map(p => p.dob ? { ...p, age: ageNow(p.dob) } : {...p});
+    const self = currentProfiles.find(p => p.id === byId('self').value);
+    if (self && selected.length) {
+      for (const k of ['mobile','email','address','address2','city','state','country','pincode']) selected[0][k] = self[k] || selected[0][k] || '';
+    }
+    for (const p of selected) {
+      p.mobile = mobileDigits(p.mobile);
+      if (p.idType === 'Aadhaar' && !/^\d{12}$/.test(p.idNumber)) p.idNumber = '';
+    }
+    return selected;
+  }
+
+  function renderCopies() {
+    const copies = document.getElementById('copies');
+    const total = document.querySelectorAll('.profile-checkbox:checked').length;
+    byId('count').textContent = currentProfiles.length ? total + ' selected' : '';
+    fillFormBtn.disabled = byId('pasteMode').disabled = !total;
+    byId('self').disabled = !currentProfiles.length;
+    copies.replaceChildren();
+    for (const profile of selectedProfiles()) {
+      const heading = document.createElement('div');
+      heading.textContent = profile.name;
+      copies.append(heading);
+      for (const [key, value] of Object.entries(profile)) {
+        if (!value || key === 'id') continue;
+        const button = document.createElement('button');
+        const label = ({ idNumber: 'ID number', idType: 'ID type', dob: 'Birth date' })[key] || key;
+        button.textContent = label;
+        button.onclick = async () => {
+          try {
+            await navigator.clipboard.writeText(String(value));
+            button.textContent = 'Copied';
+          } catch {
+            button.textContent = 'Copy failed';
+          }
+          setTimeout(() => { button.textContent = label; }, 1200);
+        };
+        copies.append(button);
+      }
+    }
+    if (!copies.childElementCount) copies.textContent = 'Select a pilgrim first.';
+  }
+
+  function proofDefaults(profile) {
+    const type = profile.idType?.trim();
+    if (type && !/^a+dh?a+r(?:\s*card)?$/i.test(type)) return profile;
+    const digits = String(profile.idNumber || '').replace(/[\s-]/g, '');
+    return {...profile, idType:'Aadhaar', idNumber:digits};
+  }
+
+  let families = [];
+  let addingMember = false;
+  const familyPick = byId('families');
+  const memberIds = () => [...byId('members').querySelectorAll('input:checked')].map(el=>el.value);
+  function countMembers() {
+    const count = memberIds().length;
+    const size = byId('familySize');
+    byId('familyCount').textContent = count + ' of ' + (size.value || '—') + ' selected';
+    byId('familySave').disabled = !size.validity.valid || count !== size.valueAsNumber;
+  }
+  function renderMembers(ids) {
+    const list = byId('members');
+    list.replaceChildren();
+    for (const p of currentProfiles) {
+      const label = document.createElement('label');
+      const box = document.createElement('input');
+      box.type = 'checkbox';
+      box.value = p.id;
+      box.checked = ids.includes(p.id);
+      box.onchange = countMembers;
+      label.append(box, p.name);
+      list.append(label);
+    }
+    countMembers();
+  }
+  function startFamily() {
+    byId('familyName').value = families.length ? 'Family ' + (families.length + 1) : 'My family';
+    byId('familySize').value = '4';
+    renderMembers(selectedProfiles().slice(0,4).map(p=>p.id));
+    navigate('family');
+    byId('familyName').select();
+  }
+  byId('familySize').oninput = countMembers;
+  byId('familyBtn').onclick = startFamily;
+  byId('familyCancel').onclick = () => navigate('pilgrims');
+  byId('addMember').onclick = () => {
+    addingMember = !ProfileStorage.locked;
+    openEditForm(null);
+  };
+  async function useFamily(group,save) {
+    const ids = group.ids;
+    const values = {selectedProfileIds:ids,selfId:ids[0]};
+    if (save) values.families = [...families,group];
+    await chrome.storage.local.set(values);
+    await loadProfiles();
+    navigate('pilgrims');
+    familyPick.value = group.id;
+  }
+  familyPick.onchange = async () => {
+    const group = families.find(f=>f.id===familyPick.value);
+    if (group) await useFamily(group,false);
+  };
+  byId('familySave').onclick = async () => {
+    const name = byId('familyName');
+    const title = name.value.trim();
+    name.setCustomValidity(!title ? 'Enter a family name.' :
+      families.some(f=>f.name.toLowerCase()===title.toLowerCase()) ? 'Use a different family name.' : '');
+    if (!name.reportValidity()) return;
+    byId('familySave').disabled = true;
+    try { await useFamily({id:crypto.randomUUID(), name:title, ids:memberIds()},true); }
+    catch { byId('familyCount').textContent = 'Could not save family. Check local storage.'; }
+    finally { byId('familySave').disabled = false; }
+  };
+
+  async function loadProfiles() {
+    currentProfiles = (await ProfileStorage.getProfiles()).map(proofDefaults);
+    const selection = await chrome.storage.local.get(['selectedProfileIds','selfId','families']);
+    families = (selection.families || []).filter(f=>f.ids.every(id=>currentProfiles.some(p=>p.id===id)));
+    familyPick.replaceChildren(new Option('Select family…',''));
+    for (const f of families) familyPick.add(new Option(f.name+' ('+f.ids.length+')',f.id));
+    familyPick.hidden = !families.length;
+    familyPick.value = families.find(f=>selection.selfId===f.ids[0] &&
+      JSON.stringify(selection.selectedProfileIds)===JSON.stringify(f.ids))?.id || '';
+    const self = byId('self');
+    self.replaceChildren(new Option('First selected',''));
+    currentProfiles.forEach(p => self.add(new Option(p.name,p.id)));
+    self.value = currentProfiles.some(p => p.id === selection.selfId) ? selection.selfId : '';
+    self.onchange = async () => {
+      familyPick.value = '';
+      renderCopies();
+      await chrome.storage.local.set({selfId:self.value});
+    };
+    const selectedProfileIds = selection.selectedProfileIds || [];
+    const profileList = document.getElementById('profileList');
+    profileList.innerHTML = '';
+    renderCopies();
+    
+    if (currentProfiles.length === 0) {
+      profileList.innerHTML = '<div class="empty"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 21v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2M12.5 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M16 4a4 4 0 0 1 0 7m2 4q4 1 4 6"/></svg><strong>Add your first pilgrim</strong><span>Save a profile to fill your details across TTD services.</span><button class="primary-btn">＋ Add pilgrim</button><button class="secondary-btn">＋ Add family</button></div>';
+      profileList.querySelector('.secondary-btn').onclick = startFamily;
+      profileList.querySelector('button').onclick = () => openEditForm(null);
+      return;
+    }
+
+    currentProfiles.forEach((p, i) => {
+      const item = document.createElement('div');
+      item.className = 'profile-item';
+      
+      const lbl = document.createElement('label');
+      const chk = document.createElement('input');
+      chk.type = 'checkbox';
+      chk.value = p.id;
+      chk.className = 'profile-checkbox';
+      chk.checked = selectedProfileIds.length > 0
+        ? selectedProfileIds.includes(p.id)
+        : i === 0;
+      chk.addEventListener('change', async () => {
+        familyPick.value = '';
+        const selected = Array.from(document.querySelectorAll('.profile-checkbox:checked'))
+          .map(checkbox => checkbox.value);
+        renderCopies();
+        await chrome.storage.local.set({ selectedProfileIds: selected });
+      });
+      
+      lbl.appendChild(chk);
+      const person = document.createElement('span');
+      person.textContent = p.name || 'Unnamed';
+      const info = document.createElement('small');
+      info.textContent = [p.gender, p.dob ? ageNow(p.dob) : p.age, p.idType].filter(Boolean).join(' · ');
+      person.append(info);
+      lbl.append(person);
+      
+      const editBtn = document.createElement('button');
+      editBtn.className = 'edit-btn';
+      editBtn.title = 'Edit ' + p.name;
+      // Inline SVG for edit icon
+      editBtn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>`;
+      editBtn.onclick = () => openEditForm(p);
+
+      item.appendChild(lbl);
+      item.appendChild(editBtn);
+      profileList.appendChild(item);
+    });
+    renderCopies();
+  }
+
+  await loadProfiles();
+
+  bindSettings(loadProfiles);
+
+  const proofType = byId('pidType');
+  const number = byId('pidNumber');
+  function showProofChoice(show) {
+    proofType.hidden = !show;
+    byId('changeProof').setAttribute('aria-expanded', String(show));
+    byId('changeProof').textContent = show ? 'Done' : 'Change ID type';
+    const aadhaar = proofType.value === 'Aadhaar';
+    const label = proofType.selectedOptions[0]?.text || 'ID';
+    byId('proofLabel').textContent = label + ' number';
+    number.placeholder = aadhaar ? '12-digit Aadhaar number' : label + ' number';
+    number.inputMode = aadhaar ? 'numeric' : 'text';
+    number.setCustomValidity('');
+  }
+  byId('changeProof').onclick = () => {
+    showProofChoice(proofType.hidden);
+    (proofType.hidden ? number : proofType).focus();
+  };
+  proofType.onchange = () => {
+    number.value = '';
+    showProofChoice(false);
+    number.focus();
+  };
+
+  function openEditForm(p) {
+    if (ProfileStorage.locked) {
+      navigate('settings');
+      byId('lockBox').open = true;
+      byId('lockStatus').textContent = 'Unlock before editing profiles.';
+      byId('password').focus();
+      return;
+    }
+    document.querySelectorAll('header,nav,main').forEach(el => el.inert = true);
+    profileForm.classList.remove('hidden');
+    profileForm.querySelector('.modal-content').scrollTop = 0;
+    byId('pname').focus();
+    const formTitle = document.getElementById('formTitle');
+    if (formTitle) formTitle.textContent = p ? 'Edit Profile' : 'New Profile';
+    
+    for (const key of ['id','name','gender','age','dob','idType','idNumber','language','mobile','email','address','address2','city','state','country','pincode']) {
+      document.getElementById('p' + key).value = p?.[key] || '';
+    }
+    proofType.value = p?.idType || "Aadhaar";
+    showProofChoice(false);
+    updateAge();
+    deleteProfileBtn.style.display = p ? 'block' : 'none';
+  }
+
+  function closeEditor() {
+    profileForm.classList.add('hidden');
+    document.querySelectorAll('header,nav,main').forEach(el => el.inert = false);
+    if (addingMember) { addingMember = false; byId('addMember').focus(); return; }
+    (document.querySelector('.empty button') || newProfileBtn).focus();
+  }
+
+  newProfileBtn.addEventListener('click', () => openEditForm(null));
+
+  cancelProfileBtn.addEventListener('click', () => {
+    closeEditor();
+  });
+
+  saveProfileBtn.addEventListener('click', async () => {
+    const name = document.getElementById('pname');
+    name.setCustomValidity(name.value.trim() ? '' : 'Enter a pilgrim name');
+    if (!name.reportValidity() || !dob.reportValidity() || !age.reportValidity()) return;
+    const proof = byId('pidNumber');
+    const type = byId('pidType').value;
+    const format = {Aadhaar:/^[0-9]{12}$/, PAN:/^[A-Z]{5}[0-9]{4}[A-Z]$/i}[type];
+    proof.value = type === 'Aadhaar' ? proof.value.replace(/[\s-]/g, '') : proof.value.trim();
+    proof.setCustomValidity(proof.value && (!type || (format && !format.test(proof.value))) ? (type === 'Aadhaar' ? 'Enter all 12 Aadhaar digits.' : 'Check the ID number.') : '');
+    byId('pmobile').value = mobileDigits(byId('pmobile').value);
+    if (![proof,byId('pmobile'),byId('pemail'),byId('ppincode')].every(el => el.reportValidity())) return;
+    const p = {
+      dob: dob.value,
+      address2: byId('paddress2').value,
+      address: document.getElementById('paddress').value,
+      id: document.getElementById('pid').value || undefined,
+      name: document.getElementById('pname').value,
+      gender: document.getElementById('pgender').value,
+      age: document.getElementById('page').value,
+      idType: document.getElementById('pidType').value,
+      idNumber: document.getElementById('pidNumber').value,
+      language: byId('planguage').value.trim(),
+      mobile: document.getElementById('pmobile').value,
+      email: document.getElementById('pemail').value,
+      city: document.getElementById('pcity').value,
+      state: document.getElementById('pstate').value,
+      country: document.getElementById('pcountry').value,
+      pincode: document.getElementById('ppincode').value
+    };
+    let savedId;
+    try { savedId = await ProfileStorage.saveProfile(p); }
+    catch { alert('Could not save. Check the ID lock and browser storage.'); return; }
+    await loadProfiles();
+    if (addingMember) renderMembers([...memberIds(),savedId]);
+    closeEditor();
+  });
+
+  deleteProfileBtn.addEventListener('click', async () => {
+    const id = document.getElementById('pid').value;
+    if (id && window.confirm('Delete this profile?')) {
+      await ProfileStorage.deleteProfile(id);
+      await loadProfiles();
+    }
+    closeEditor();
+  });
+
+  async function sendPageMessage(tabId, message) {
+    try {
+      return await chrome.tabs.sendMessage(tabId, message);
+    } catch (error) {
+      if (message.action !== 'checkPage') throw error;
+      await chrome.scripting.executeScript({
+        target: { tabId },
+        files: chrome.runtime.getManifest().content_scripts[0].js
+      });
+      return chrome.tabs.sendMessage(tabId, message);
+    }
+  }
+
+  fillFormBtn.onclick = () => fill(false);
+  byId('pasteMode').onclick = () => fill(true);
+  async function fill(pasteMode) {
+    const profiles = selectedProfiles();
+    if (profiles.length === 0) {
+      statusText.textContent = "Select at least 1 profile";
+      return;
+    }
+    
+    byId('pasteMode').disabled = fillFormBtn.disabled = true;
+    statusText.classList.remove('ready');
+    document.querySelector('.stats-grid').hidden = true;
+    fillTime.textContent = missingFieldsList.textContent = '';
+
+    try {
+      const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+      if (!tab) return;
+      
+      statusText.textContent = "Filling form...";
+      
+      const response = await sendPageMessage(tab.id, {
+        action: 'fillForm', pasteMode,
+        profiles
+      });
+      
+      if (response?.pasteMode) {
+        statusText.textContent = response.remaining ? 'Click Paste on TTD, then Ctrl+V or ⌘V' : 'Check selected rows and saved fields';
+        missingFieldsList.textContent = 'Use Select for choices. Esc hides controls.' + (ProfileStorage.locked ? ' IDs locked.' : '');
+      } else if (response && response.success) {
+        statusText.textContent = response.stats.missingCount ? "Check red fields on TTD" : "Review all fields on TTD";
+        document.querySelector('.stats-grid').hidden = false;
+        statusText.classList.toggle('ready', !response.stats.missingCount);
+        fieldsFound.textContent = response.stats.found;
+        fieldsFilled.textContent = response.stats.filled;
+        fieldsMissing.textContent = response.stats.missingCount;
+        fillTime.textContent = response.stats.duration.toFixed(2) + " ms";
+        missingFieldsList.textContent = response.stats.missingFields.length
+          ? `Issues: ${response.stats.missingFields.join(', ')}`
+          : '';
+        scanTime.textContent = response.stats.timing.scan.toFixed(2) + ' ms';
+        domWritesTime.textContent = response.stats.timing.domWrites.toFixed(2) + ' ms';
+        completedTime.textContent = response.stats.timing.fieldsCompletedAt.toFixed(2) + ' ms';
+        detectedTime.textContent = response.stats.timing.formDetectedAt === null
+          ? '--'
+          : response.stats.timing.formDetectedAt.toFixed(2) + ' ms';
+        clickedTime.textContent = response.stats.timing.fillReceivedAt.toFixed(2) + ' ms';
+      } else {
+        statusText.textContent = response?.error || "Error or no form detected.";
+      }
+    } catch (e) {
+      statusText.textContent = "Open TTD pilgrim details or use Copy.";
+    } finally {
+      byId('pasteMode').disabled = fillFormBtn.disabled = false;
+    }
+  }
+
+  // Check initial status on open
+  try {
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    if (tab) {
+      const res = await sendPageMessage(tab.id, { action: 'checkPage' });
+      if (res?.load) byId('speed').textContent = 'Page load ' + (res.load / 1000).toFixed(2) + ' s · ' +
+        (res.load > 3500 ? 'Pause large downloads and close unused tabs.' : 'Full navigation time, excluding later service changes.');
+      if (res?.serviceLoad) byId('speed').textContent = 'Service navigation to first paint ~' +
+        (res.serviceLoad / 1000).toFixed(2) + ' s. ' + byId('speed').textContent;
+      if (res && res.isSupported) {
+        statusText.classList.add("ready");
+        statusText.textContent = `TTD · ${res.count} pilgrim row${res.count === 1 ? "" : "s"}`;
+      } else {
+        statusText.textContent = res?.queued ? "In the TTD queue. Wait for pilgrim details." : "Open a TTD booking form";
+      }
+    }
+  } catch (e) {
+    statusText.textContent = "Open a TTD service to begin.";
+  }
+});
+
+}</script></body>
+</html>

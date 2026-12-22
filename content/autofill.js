@@ -1,130 +1,194 @@
 const AutofillEngine = {
+  normalize(key, value) {
+    let token = String(value ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (key === 'idType') token = token.replace(/card$/, '').replace(/^a+dh?a+r$/, 'aadhaar')
+      .replace(/^drivinglicense$/, 'drivinglicence').replace(/^voter$/, 'voterid');
+    if (key === 'gender') token = ({ m: 'male', f: 'female' })[token] || token;
+    return token;
+  },
+
   async fill(profiles, adapter) {
-    // Ensure profiles is an array to support multiple pilgrims
-    if (!Array.isArray(profiles)) {
-      profiles = [profiles];
-    }
-
-    const startTime = performance.now();
-    const scanStart = startTime;
-    let stats = {
-      found: 0,
-      filled: 0,
-      missingCount: 0,
-      missingFields: [],
-      duration: 0,
-      timing: { scan: 0, domWrites: 0, fieldsCompleted: 0 }
-    };
-
-    for (const [index, profile] of profiles.entries()) {
-      // Determine if fieldMap is a function (multi-user) or object (single-user legacy)
-      const fieldMap = typeof adapter.fieldMap === 'function' 
-        ? adapter.fieldMap(index) 
-        : adapter.fieldMap;
-
-      const keysToFill = Object.keys(fieldMap);
-
-      for (let key of keysToFill) {
-        if (!profile[key]) continue;
-        
-        const element = fieldMap[key]();
-        
-        if (element) {
-          stats.found++;
-          let valueToFill = profile[key];
-          if (adapter.formatters && adapter.formatters[key]) {
-            valueToFill = adapter.formatters[key](valueToFill, element);
+    const start = performance.now();
+    const stats = { found: 0, filled: 0, accepted: [], missingFields: [], timing: { domWrites: 0 } };
+    const rows = adapter.scan();
+    for (const [i, profile] of profiles.entries()) {
+      const issue = message => stats.missingFields.push('P' + (i + 1) + ' ' + message);
+      const row = i === 0 ? rows[i] : adapter.scan()[i];
+      if (!row) {
+        issue('no matching row');
+        continue;
+      }
+      const name = row.name[0];
+      if (name.value && name.value.trim().toLowerCase() !== (profile.name || '').trim().toLowerCase()) {
+        issue('different name already present');
+        continue;
+      }
+      if (!profile.name?.trim()) {
+        issue('save a name first');
+        continue;
+      }
+      let proofReady = !row.idType;
+      // Country selection enables photo proof on TTD and may rebuild the controls.
+      const contactFirst = location.pathname === '/seva-dip/seva-dip-form' ||
+        location.pathname.startsWith('/arjitha-seva/') || row.idType?.[0].matches(':disabled,[aria-disabled="true"]');
+      const priority = contactFirst ? {email:-5,country:-4,state:-3,city:-2,pincode:-1} :
+        {country:1,state:2,city:3,pincode:4};
+      // Always resolve the proof type before writing a number, even in a reordered row.
+      const keys = Object.keys(row).sort((a,b) =>
+        (priority[a] ?? (a === 'idNumber' ? 0.5 : 0)) - (priority[b] ?? (b === 'idNumber' ? 0.5 : 0)));
+      for (const key of keys) {
+        const value = key === 'idType' ? profile.idType || 'Aadhaar' : profile[key];
+        if (!value) {
+          if (['name','age','dob','gender','idType','idNumber','mobile'].includes(key) || row[key][0].required) issue(key + ' not saved');
+          continue;
+        }
+        if (key === 'idNumber' && !proofReady) {
+          issue('check ID type first');
+          continue;
+        }
+        let controls = row[key][0].isConnected ? row[key] : adapter.scan()[i]?.[key];
+        if (['gender','idType','idNumber'].includes(key)) {
+          for (let n=0; n<20 && (!controls || controls[0].matches(':disabled,[aria-disabled="true"]')); n++) {
+            await new Promise(resolve=>setTimeout(resolve,50));
+            controls = adapter.scan()[i]?.[key];
           }
-
-          const writeStart = performance.now();
-          const result = await this.setElementValue(element, valueToFill);
-          stats.timing.domWrites += performance.now() - writeStart;
-          if (result.verified) {
-            stats.filled++;
-          } else {
-            stats.missingCount++;
-            stats.missingFields.push(`${this.fieldLabel(key)}(P${index + 1}) - ${result.reason}`);
+        }
+        if (!controls) {
+          issue(key + ' unavailable');
+          continue;
+        }
+        if (key === 'idNumber' && row.idType) {
+          // TTD can rebuild a proof menu while enabling the number input.
+          const live = adapter.scan()[i];
+          const type = profile.idType || 'Aadhaar';
+          if (!live?.idType || !live.idNumber || !this.proofMatches(live.idType,type) ||
+              live.name[0].value.trim().toLowerCase() !== profile.name.trim().toLowerCase()) {
+            issue('verify pilgrim and ID type');
+            continue;
           }
-        } else {
-          stats.missingCount++;
-          stats.missingFields.push(`${this.fieldLabel(key)}(P${index + 1})`);
+          controls = live.idNumber;
+        }
+        stats.found++;
+        const before = performance.now();
+        const written = await this.write(controls, key, String(value));
+        const rejected = written && adapter.hasError?.(controls[0]);
+        const ok = written && !rejected;
+        stats.timing.domWrites += performance.now() - before;
+        if (key === 'idType') proofReady = ok;
+        if (ok) {
+          stats.filled++;
+          stats.accepted.push({index:i,key});
+        }
+        else {
+          issue(key + (rejected ? ' rejected by TTD' : ' needs review'));
+          if (key === 'name' && name.value !== value) break;
         }
       }
     }
-
-    const endTime = performance.now();
-    stats.timing.scan = endTime - scanStart - stats.timing.domWrites;
-    stats.timing.fieldsCompleted = endTime - startTime;
-    stats.duration = endTime - startTime;
+    stats.duration = performance.now() - start;
+    stats.timing.scan = stats.duration - stats.timing.domWrites;
+    stats.missingCount = stats.missingFields.length;
     return stats;
   },
 
-  fieldLabel(key) {
-    return { idType: 'ID Proof Type', idNumber: 'ID Proof Number', pincode: 'PIN Code' }[key] || key.charAt(0).toUpperCase() + key.slice(1);
+  proofMatches(nodes,type) {
+    const el = nodes[0];
+    const matches = text => this.normalize('idType',text) === this.normalize('idType',type);
+    if (el.type === 'radio') return nodes.some(n => n.checked &&
+      (matches(n.value) || Array.from(n.labels || []).some(l => matches(l.textContent))));
+    if (el.tagName === 'SELECT') return matches(el.selectedOptions[0]?.text) || matches(el.value);
+    return matches(el.value || el.textContent);
   },
 
-  async setElementValue(element, value) {
-    element.focus();
-    const isCustomDropdown = element.getAttribute('role') === 'combobox' ||
-      element.getAttribute('aria-haspopup') === 'listbox' ||
-      (element.readOnly && ['gender', 'idtype'].includes((element.name || '').toLowerCase()));
-
-    if (element.tagName === 'SELECT') {
-      element.value = value;
-      if (element.value !== value) {
-        return { verified: false, reason: 'no matching option' };
-      }
-    } else if (isCustomDropdown) {
-      element.click();
-      const normalizeOption = (text) => text
-        .replace(/\s+card$/i, '')
-        .replace(/[^a-z0-9]/gi, '')
-        .toLowerCase();
-      const normalizedValue = normalizeOption(String(value));
-      let option = null;
-      for (let attempt = 0; attempt < 10 && !option; attempt++) {
-        await new Promise((resolve) => setTimeout(resolve, 50));
-        const candidates = Array.from(document.querySelectorAll(
-          'li[class*="listItem" i], li, [role="option"], mat-option, [class*="option" i]'
-        )).filter((candidate) => candidate.getClientRects().length > 0);
-        option = candidates.find((candidate) => normalizeOption(
-          candidate.getAttribute('aria-label') || candidate.textContent
-        ) === normalizedValue);
-      }
-      if (!option) {
-        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-        return { verified: false, reason: 'no matching option' };
-      }
-      const optionTarget = option.closest('li') || option;
-      optionTarget.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, view: window }));
-      optionTarget.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, cancelable: true, view: window }));
-      optionTarget.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window }));
-      for (let attempt = 0; attempt < 10 && element.value !== String(value); attempt++) {
-        await new Promise((resolve) => setTimeout(resolve, 50));
-      }
-    } else if (element.type === 'checkbox' || element.type === 'radio') {
-      element.checked = true;
-    } else {
-      const setter = Object.getOwnPropertyDescriptor(element.constructor.prototype, 'value')?.set ||
-        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
-      if (setter) setter.call(element, value);
-      else element.value = value;
+  async write(controls, key, value) {
+    const el = controls[0];
+    const match = text => this.normalize(key, text) === this.normalize(key, value);
+    const locked = node => node.matches(':disabled,[aria-disabled="true"]');
+    if (el.type === 'radio') {
+      const choice = controls.find(node => match(node.value) ||
+        Array.from(node.labels || []).some(label => match(label.textContent)));
+      if (!choice || locked(choice)) return false;
+      if (!choice.checked) choice.click();
+      return choice.checked;
     }
-
-    // Dispatch events to trigger JS frameworks
-    element.dispatchEvent(new Event('input', { bubbles: true }));
-    element.dispatchEvent(new Event('change', { bubbles: true }));
-    element.blur();
-    const verified = isCustomDropdown
-      ? element.value === String(value) ||
-        element.value.trim().toLowerCase() === String(value).trim().toLowerCase() ||
-        element.value.trim().toLowerCase() === `${String(value).trim().toLowerCase()} card`
-      : element.type === 'checkbox' || element.type === 'radio'
-      ? element.checked
-      : element.value === String(value);
-    return {
-      verified,
-      reason: verified ? '' : 'page changed the value'
-    };
+    if (locked(el)) return false;
+    if (el.tagName === 'SELECT') {
+      const options = Array.from(el.options).filter(opt => !locked(opt));
+      const option = options.find(opt => match(opt.text)) || options.find(opt => match(opt.value));
+      if (!option) return false;
+      value = option.value;
+    } else if (el.matches('[role="combobox"],[aria-haspopup="listbox"]') ||
+               (el.readOnly && ['gender','idType','state','country','language'].includes(key))) {
+      const selected = () => match(el.value) || match(el.textContent);
+      if (selected()) return true;
+      if (typeof TTDMenu !== 'undefined' && el.matches('input[readonly]') &&
+          ['gender','idType','country','state','language'].includes(key) &&
+          location.hostname === 'ttdevasthanams.ap.gov.in') {
+        if (await TTDMenu.select(el,key,match)) return true;
+        // Allow one retry for blank pilgrim menus after a delayed render.
+        if (!['idType','gender'].includes(key) || !el.isConnected || locked(el)) return false;
+        await new Promise(resolve => setTimeout(resolve,150));
+        if (selected()) return true;
+        return !el.value && el.isConnected && !locked(el) && TTDMenu.select(el,key,match);
+      }
+      const options = () => Array.from(document.querySelectorAll(
+        '[role="option"],mat-option,li[class*="listItem" i],[role="listbox"] li,[class*="__option"]'
+      )).filter(node => node.getClientRects().length && !locked(node) && !node.closest('a,button,nav'));
+      const previous = new Set(options());
+      el.click();
+      for (let attempt = 0; attempt < 12; attempt++) {
+        await new Promise(resolve => setTimeout(resolve, 40));
+        const list = document.getElementById(el.getAttribute('aria-controls'));
+        const option = options().find(node => (list ? list.contains(node) : !previous.has(node)) &&
+          match(node.getAttribute('aria-label') || node.textContent));
+        if (!option) continue;
+        option.click();
+        await new Promise(resolve => setTimeout(resolve, 40));
+        el.blur();
+        return selected();
+      }
+      el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: false }));
+      el.blur();
+      return false;
+    } else {
+      if (key === 'dob' && el.type !== 'date') {
+        if (!/dd[/-]mm[/-]yyyy/i.test(el.placeholder)) return false;
+        value = value.split('-').reverse().join(el.placeholder.includes('/') ? '/' : '-');
+      }
+      if (el.readOnly || el.value) return el.value === value;
+    }
+    if (el.maxLength > 0 && value.length > el.maxLength) return false;
+    const setter = Object.getOwnPropertyDescriptor(el.constructor.prototype, 'value')?.set;
+    if (!setter) return false;
+    el.focus();
+    // Prefer the browser editing command so inputs receive a native edit and undo history.
+    if (el.matches('input[type=text],input:not([type]),input[type=tel],input[type=email],textarea') &&
+        document.activeElement === el && !el.value && document.queryCommandSupported?.('insertText')) {
+      const inserted = document.execCommand('insertText', false, value);
+      if (inserted || el.value) {
+        el.blur();
+        await new Promise(resolve => setTimeout(resolve, 40));
+        return el.isConnected && el.value === value && el.validity.valid;
+      }
+    }
+    // Some TTD telephone-style inputs validate one digit at a time.
+    if (el.type === 'tel' && /^[0-9]+$/.test(value)) {
+      let prefix = '';
+      for (const digit of value) {
+        if (!el.isConnected || el.value !== prefix) break;
+        const init = {data:digit, inputType:'insertText', bubbles:true};
+        if (!el.dispatchEvent(new InputEvent('beforeinput', {...init,cancelable:true}))) break;
+        prefix += digit;
+        setter.call(el,prefix);
+        el.dispatchEvent(new InputEvent('input',init));
+      }
+    } else {
+      setter.call(el, value);
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+    el.blur();
+    await new Promise(resolve => setTimeout(resolve, 25));
+    return el.isConnected && el.value === value && el.validity.valid;
   }
 };

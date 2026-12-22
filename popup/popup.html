@@ -1,126 +1,155 @@
-<!DOCTYPE html>
-<html>
-<head>
-  <meta charset="UTF-8">
-  <link rel="stylesheet" href="popup.css">
-</head>
-<body>
-  <div class="header">
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="header-icon"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect></svg>
-    <h2>TicketAssist</h2>
-  </div>
-
-  <div class="container">
-    <!-- Profile Selection -->
-    <div class="section">
-      <div class="flex-header">
-        <label class="section-label">Select Pilgrims</label>
-        <button id="newProfileBtn" class="text-btn">+ New Profile</button>
-      </div>
-      <div id="profileList" class="checkbox-list">
-        <!-- Generated via JS -->
-      </div>
-    </div>
-
-    <!-- Fill Form Button -->
-    <div class="section main-action">
-      <button id="fillFormBtn" class="primary-btn">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
-        Auto-Fill Selected
-      </button>
-    </div>
-
-    <!-- Status Dashboard -->
-    <div class="section status-section">
-      <div class="status-header">
-        <span id="statusText">Checking page...</span>
-        <span id="fillTime" class="badge badge-neutral">-- ms</span>
-      </div>
-      <div class="stats-grid">
-        <div class="stat-box">
-          <span class="stat-value" id="fieldsFound">-</span>
-          <span class="stat-label">Found</span>
-        </div>
-        <div class="stat-box">
-          <span class="stat-value text-success" id="fieldsFilled">-</span>
-          <span class="stat-label">Filled</span>
-        </div>
-        <div class="stat-box">
-          <span class="stat-value text-danger" id="fieldsMissing">-</span>
-          <span class="stat-label">Missing</span>
-        </div>
-      </div>
-      <div id="missingFieldsList" class="missing-fields" aria-live="polite"></div>
-      <div class="timing-grid">
+<!doctype html>
+<html lang="en"><head><meta charset="UTF-8"><title>TicketAssist</title>
+<link rel="stylesheet" href="popup.css"></head><body>
+<header>
+<h1><svg width="26" height="32" viewBox="0 0 26 32" aria-hidden="true"><path d="M2 2l5 21 6 6 6-6 5-21" stroke="#ffe1a3" fill="none" stroke-width="3.6"/><path d="M13 0l3 15-3 6-3-6Z" fill="#ff9965"/></svg>TicketAssist</h1>
+<a href="https://ttdevasthanams.ap.gov.in/" target="_blank" rel="noopener">Open TTD portal <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M7 6h11v11"/></svg></a>
+<svg class="scene" viewBox="0 0 225 98" aria-hidden="true">
+<circle cx="134" cy="71" r="62" fill="none" stroke="#f9cc8a" opacity=".32"/>
+<circle cx="134" cy="71" r="54" fill="#ffc283" opacity=".2"/>
+<path fill="#995369" d="M0 98Q50 74 69 65T122 71Q175 35 225 46V98Z"/>
+<path fill="#633154" d="M0 98Q48 91 84 75T157 80Q196 56 225 58V98Z"/>
+<g stroke="#ffda98" stroke-width="1.2" fill="#512345" stroke-linejoin="round">
+<g id="tower">
+<path d="M100 98V80L115 31H153L168 80V98Z"/>
+<path d="M113 31Q111 19 126 22Q134 16 142 22Q157 19 155 31ZM118 31V24M150 31V24"/>
+<path d="M120 22v-7"/><circle cx="120" cy="17" r="1.3" fill="#ffd994"/><path d="M127 22v-7"/><circle cx="127" cy="17" r="1.3" fill="#ffd994"/><path d="M134 22v-7"/><circle cx="134" cy="17" r="1.3" fill="#ffd994"/><path d="M141 22v-7"/><circle cx="141" cy="17" r="1.3" fill="#ffd994"/><path d="M148 22v-7"/><circle cx="148" cy="17" r="1.3" fill="#ffd994"/>
+<path d="M111 31h46l-3 3h-40ZM116 35v5m36 0v-5M128 40q6 -12 12 0M120 40v-5h4v5m20 0v-5h4v5"/><path d="M108 40h52l-3 3h-46ZM113 44v5m42 0v-5M128 49q6 -12 12 0M117 49v-5h4v5m26 0v-5h4v5"/><path d="M105 49h58l-3 3h-52ZM110 53v5m48 0v-5M128 58q6 -12 12 0M114 58v-5h4v5m32 0v-5h4v5"/><path d="M102 58h64l-3 3h-58ZM107 62v5m54 0v-5M128 67q6 -12 12 0M111 67v-5h4v5m38 0v-5h4v5"/><path d="M99 67h70l-3 3h-64ZM104 71v5m60 0v-5M128 76q6 -12 12 0M108 76v-5h4v5m44 0v-5h4v5"/><path d="M96 76h76l-3 3h-70ZM101 80v5m66 0v-5M128 85q6 -12 12 0M105 85v-5h4v5m50 0v-5h4v5"/>
+<path d="M125 98V85H143V98M129 98V89H139V98M94 80H174L170 84H98Z"/>
+</g>
+<use href="#tower" transform="translate(19 48) scale(.52)"/><use href="#tower" transform="translate(135 42) scale(.58)"/>
+<path d="M49 24v10m-5-5h10m123-15v8m-4-4h8m23 10v6m-3-3h6M77 42v6m-3-3h6"/>
+</g></svg></header>
+<nav aria-label="TicketAssist">
+<button data-page="pilgrims" aria-pressed="true"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 21v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2M12.5 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M16 4a4 4 0 0 1 0 7m2 4q4 1 4 6"/></svg>Pilgrims</button>
+<button data-page="catalog" aria-pressed="false"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2M7 3v4m10-4v4M3 10h18M7 14h2m4 0h3M7 17h2"/></svg>Services</button>
+<button data-page="settings" aria-pressed="false"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h4m6 0h8M3 17h9m6 0h3M13 7a3 3 0 1 1-6 0 3 3 0 1 1 6 0M18 17a3 3 0 1 1-6 0 3 3 0 1 1 6 0"/></svg>Settings</button>
+</nav>
+<main id="pilgrims">
+<div class="flex-header"><h2>Pilgrims <small id="count"></small></h2><button id="familyBtn" class="text-btn">＋ Add family</button><button id="newProfileBtn" class="text-btn">＋ Add pilgrim</button></div>
+<select id="families" aria-label="Select a saved family" hidden></select><section><div id="profileList"></div>
+<label class="contact">Shared contact<select id="self"></select></label></section>
+<div class="actions"><button id="fillFormBtn" class="primary-btn"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m14 2-11 12h8l-1 8 11-12h-8z"/></svg>Instant fill</button>
+<button id="pasteMode" class="secondary-btn" title="Show Paste buttons on TTD"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H5v16h14V5h-4M9 3h6v4H9zM9 12h6m-6 4h4"/></svg>Paste mode</button></div>
+<section class="status-section">
+<div class="status-header" role="status"><span id="statusText">Checking page…</span><span id="fillTime"></span></div>
+<div class="stats-grid" hidden>
+<span>Found <b id="fieldsFound"></b></span><span>Filled <b id="fieldsFilled"></b></span><span>Review <b id="fieldsMissing"></b></span>
+</div><div id="missingFieldsList" aria-live="polite"></div></section>
+<details><summary>Copy individual fields</summary><div id="copies"></div></details>
+</main>
+<main id="family" hidden>
+  <h2>Add family</h2>
+  <label>Family name<input id="familyName" maxlength="48" placeholder="My family"></label>
+  <label>Family size<input type="number" id="familySize" min="2" value="4"></label>
+  <p id="familyCount" role="status"></p>
+  <section id="members"></section>
+  <button id="addMember">＋ New pilgrim</button>
+  <small>New pilgrims are saved individually. The first selected member is the shared contact.</small>
+  <div class="actions"><button id="familyCancel" class="secondary-btn">Cancel</button><button id="familySave" class="primary-btn">Save family</button></div>
+</main>
+<main id="catalog" hidden>
+<h2>TTD services</h2>
+<details><summary>Opening reminders</summary>
+<p>Opening times are tentative. Visit the <a href="https://ttdevasthanams.ap.gov.in/home/dashboard" target="_blank">TTD dashboard</a> for fresh notices. Verify times before booking.</p>
+      <label><input type="checkbox" id="reminders"> Notify me 30, 15 and 5 minutes before</label>
+      <button class="text-btn" id="testReminder">Send a test reminder</button>
+      <div id="notice" role="status"></div>
+      
+      <label>Set a published time in IST<select id="serviceChoice"></select></label>
+      <input aria-label="Opening time in India" type="datetime-local" id="opening"><button class="text-btn" id="setTime">Save</button><button class="text-btn" id="clearTime">Reset</button>
+    </details><input id="search" type="search" placeholder="Search services" aria-label="Search services">
+<section id="services"></section><p id="noResults" hidden>No matching services.</p></main>
+<main id="settings" hidden><h2>Settings</h2>
+<details id="lockBox"><summary id="security">Photo ID lock</summary>
+      <p>Encrypt only ID numbers on this device. There is no password recovery. Unlock lasts until this popup closes. Already filled fields, clipboard history and active page helpers remain until cleared.</p>
+      <input type="password" id="password" autocomplete="off" placeholder="Master password">
+      <input type="password" id="confirmPassword" autocomplete="off" placeholder="Repeat password">
+      <button class="text-btn" id="lockAction">Enable</button>
+      <button class="text-btn" id="disableLock" hidden>Remove encryption</button>
+      <div role="status" id="lockStatus"></div>
+    </details>
+    <details><summary>Page timing</summary><div class="timing-grid">
         <span>Detected <strong id="detectedTime">--</strong></span>
         <span>Fill received <strong id="clickedTime">--</strong></span>
         <span>Scan <strong id="scanTime">--</strong></span>
         <span>DOM writes <strong id="domWritesTime">--</strong></span>
         <span>Completed <strong id="completedTime">--</strong></span>
-      </div>
-    </div>
-
-    <!-- Profile Edit Form (Hidden by default) -->
-    <div id="profileForm" class="overlay hidden">
-      <div class="modal-content">
+      </div><p id="speed" class="hint"></p></details>
+    <details><summary>What’s new in 0.5.4</summary>
+      Save a family of four or adjust the size. Select the family before Instant fill. Save the country in your shared contact to enable dependent proof fields. Chrome may briefly show a debugging banner while selecting a dropdown. Unpacked copies need manual updates.
+      <div id="pending"></div>
+    </details>
+    </main><div id="profileForm" class="overlay hidden">
+      <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="formTitle">
         <h3 id="formTitle">Edit Profile</h3>
         <input type="hidden" id="pid">
         
         <div class="form-grid">
           <div class="input-group full-width">
-            <label>Full Name</label>
+            <label for="pname">Full Name</label>
             <input type="text" id="pname" placeholder="Enter full name">
           </div>
           <div class="input-group">
-            <label>Gender</label>
+            <label for="pgender">Gender</label>
             <select id="pgender">
               <option value="">Select</option>
               <option value="Male">Male</option>
               <option value="Female">Female</option>
-            </select>
+            <option value="Transgender">Transgender</option><option value="Other">Other</option></select>
           </div>
           <div class="input-group">
-            <label>Age</label>
-            <input type="number" id="page" placeholder="Age">
+            <label for="page">Age</label>
+            <input type="number" id="page" placeholder="Age" min="0" max="125">
           </div>
-          <div class="input-group">
-            <label>Photo ID Proof</label>
-            <select id="pidType">
-              <option value="">Select</option>
-              <option value="Aadhaar">Aadhaar</option>
+          <div class="input-group full-width">
+            <label for="pdob">Birth date · calculates age automatically</label><input type="date" id="pdob">
+          </div>
+          <div class="input-group full-width">
+            <div class="proof-heading">
+              <label for="pidNumber" id="proofLabel">Aadhaar number</label>
+              <button id="changeProof" type="button" aria-expanded="false" aria-controls="pidType">Change ID type</button>
+            </div>
+            <select id="pidType" aria-label="Photo ID proof" hidden>
+              <option value="Aadhaar" selected>Aadhaar</option>
               <option value="PAN">PAN</option>
               <option value="VoterID">Voter ID</option>
               <option value="Passport">Passport</option>
+              <option value="Driving Licence">Driving Licence</option>
             </select>
+            <input type="text" id="pidNumber" placeholder="12-digit Aadhaar number" inputmode="numeric" autocomplete="off">
+          </div>
+          <h4 class="full-width">Contact details</h4><div class="input-group">
+            <label for="pmobile">Mobile Number</label>
+            <input type="text" id="pmobile" pattern="[0-9]{10}" placeholder="10 digits or +91">
           </div>
           <div class="input-group">
-            <label>ID Number</label>
-            <input type="text" id="pidNumber" placeholder="ID Number">
-          </div>
-          <div class="input-group full-width">
-            <label>Mobile Number</label>
-            <input type="text" id="pmobile" placeholder="10-digit mobile">
-          </div>
-          <div class="input-group full-width">
-            <label>Email Address</label>
+            <label for="pemail">Email Address</label>
             <input type="email" id="pemail" placeholder="name@gmail.com">
           </div>
           <div class="input-group">
-            <label>City</label>
+            <label for="paddress">Address</label><input id="paddress" type="text">
+          </div>
+          <div class="input-group">
+            <label for="paddress2">Address line 2</label><input id="paddress2" type="text"></div><div class="input-group"><label for="pcity">City</label>
             <input type="text" id="pcity" placeholder="City">
           </div>
           <div class="input-group">
-            <label>State</label>
+            <label for="pstate">State</label>
             <input type="text" id="pstate" placeholder="State">
           </div>
           <div class="input-group">
-            <label>Country</label>
+            <label for="pcountry">Country</label>
             <input type="text" id="pcountry" placeholder="Country">
           </div>
-          <div class="input-group full-width">
-            <label>PIN Code</label>
-            <input type="text" id="ppincode" placeholder="PIN Code">
+          <div class="input-group">
+            <label for="ppincode">PIN Code</label>
+            <input type="text" id="ppincode" pattern="[0-9]{6}" placeholder="PIN Code">
+          </div><div class="input-group full-width">
+            <label for="planguage">Sapthagiri magazine language (optional)</label>
+            <select id="planguage"><option value="">Choose on TTD</option><option>Telugu</option><option>Hindi</option><option>English</option><option>Kannada</option><option>Sanskrit</option><option>Tamil</option></select>
           </div>
+          
         </div>
 
         <div class="form-actions">
@@ -132,9 +161,10 @@
         </div>
       </div>
     </div>
-  </div>
-
+  
   <script src="../storage/profiles.js"></script>
+  <script src="../services.js"></script>
+  <script src="settings.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

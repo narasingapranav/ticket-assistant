@@ -1,0 +1,55 @@
+importScripts('services.js','dropdown-worker.js');
+
+async function notify(title, message) {
+  await chrome.notifications.create({ type:'basic', iconUrl:'icons/icon128.png', title, message });
+}
+
+async function schedule() {
+  const data = await chrome.storage.local.get(['manual','notices','reminders']);
+  const wanted = new Map();
+  if (data.reminders) openings(data).forEach((time, i) => {
+    if (!time || (i === 20 && time === openings(data)[2])) return;
+    for (const minutes of [30,15,5]) {
+      const when = time - minutes * 60000;
+      if (when > Date.now()) wanted.set(['ttd', i, time, minutes].join(':'), when);
+    }
+  });
+  for (const alarm of await chrome.alarms.getAll()) {
+    if (!alarm.name.startsWith('ttd:')) continue;
+    if (!wanted.delete(alarm.name)) await chrome.alarms.clear(alarm.name);
+  }
+  for (const [id, when] of wanted) await chrome.alarms.create(id, { when });
+}
+let pending = Promise.resolve();
+function refresh() { pending = pending.then(schedule).catch(console.error); }
+chrome.runtime.onStartup.addListener(refresh);
+chrome.runtime.onInstalled.addListener(refresh);
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === 'local' && ['manual','notices','reminders'].some(key => changes[key])) refresh();
+});
+chrome.alarms.onAlarm.addListener(async alarm => {
+  if (!alarm.name.startsWith('ttd:')) return;
+  const [,i,time] = alarm.name.split(':');
+  const data = await chrome.storage.local.get(['manual','notices','reminders']);
+  if (data.reminders && openings(data)[i] === +time && Date.now() - alarm.scheduledTime < 120000)
+    await notify(Services[i][0], 'Tentative opening ' + ist(+time) + '. Confirm on TTD.');
+});
+chrome.runtime.onMessage.addListener((message, sender, respond) => {
+  if (message.action !== 'testReminder') return;
+  notify('TicketAssist test', 'Your TTD reminders are ready to display.').then(() => respond(true), () => respond(false));
+  return true;
+});
+
+// Chrome supplies signed updates for store installs. Never force a reload during a visit.
+async function applyWhenIdle() {
+  if (!(await chrome.storage.local.get('pendingVersion')).pendingVersion) return;
+  const tabs = await chrome.tabs.query({url: chrome.runtime.getManifest().host_permissions});
+  if (!tabs.length) chrome.runtime.reload();
+}
+chrome.runtime.onUpdateAvailable.addListener(async ({version}) => {
+  await chrome.storage.local.set({ pendingVersion: version });
+  await applyWhenIdle();
+});
+chrome.runtime.onInstalled.addListener(() => chrome.storage.local.remove('pendingVersion'));
+chrome.tabs.onRemoved.addListener(applyWhenIdle);
+chrome.tabs.onUpdated.addListener((id, change) => { if (change.url) applyWhenIdle(); });

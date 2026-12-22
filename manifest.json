@@ -1,23 +1,24 @@
-
 {
   "manifest_version": 3,
   "name": "TicketAssist",
-  "version": "0.2.1",
-  "description": "Local form-filling assistant. Fills saved profile data into booking forms after you click. Never submits or books.",
-
-  "permissions": ["storage", "scripting"],
-
+  "version": "0.5.4",
+  "description": "Fill saved pilgrim details across TTD services. Review and submit bookings yourself.",
+  "permissions": [
+    "storage",
+    "scripting",
+    "notifications",
+    "alarms",
+    "debugger"
+  ],
   "host_permissions": [
     "https://*.tirupatibalaji.ap.gov.in/*",
     "https://*.ttdevasthanams.ap.gov.in/*"
   ],
-
   "icons": {
     "16": "icons/icon16.png",
     "48": "icons/icon48.png",
     "128": "icons/icon128.png"
   },
-
   "action": {
     "default_title": "TicketAssist",
     "default_popup": "popup/popup.html",
@@ -26,7 +27,6 @@
       "48": "icons/icon48.png"
     }
   },
-
   "content_scripts": [
     {
       "matches": [
@@ -34,11 +34,18 @@
         "https://*.ttdevasthanams.ap.gov.in/*"
       ],
       "js": [
+        "services.js",
+        "content/dashboard.js",
         "adapters/ttd.js",
+        "content/dropdowns.js",
         "content/autofill.js",
+        "content/helpers.js",
         "content/content.js"
       ],
       "run_at": "document_idle"
     }
-  ]
+  ],
+  "background": {
+    "service_worker": "worker.js"
+  }
 }

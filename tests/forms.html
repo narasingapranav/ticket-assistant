@@ -1,0 +1,84 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>TicketAssist form tests</title>
+<main></main><pre></pre>
+<script src="../adapters/ttd.js"></script>
+<script src="../content/autofill.js"></script>
+<script>
+const host = document.querySelector('main');
+const output = document.querySelector('pre');
+const a = { name:'Example One', age:'32', gender:'Female', idType:'Aadhaar', idNumber:'TEST1', email:'one@example.com' };
+const b = { ...a, name:'Example Two', age:'43', gender:'Male', idNumber:'TEST2' };
+function check(ok, label) {
+  output.textContent += (ok ? 'PASS ' : 'FAIL ') + label + '\n';
+}
+async function run(html, profiles = [a,b]) {
+  host.innerHTML = html;
+  return AutofillEngine.fill(profiles, TTDAdapter);
+}
+(async () => {
+  const row = '<input name=name><input name=age><select name=gender><option>M</option><option>F</option></select>';
+  const ids = '<select name=idType><option value="1">Aadhar Card</option></select><input name=idNumber>';
+  let stats = await run(row + ids + row + ids + '<input name=pilgrimEmail><input name=otp><input type=checkbox>');
+  check(stats.filled === 11 && host.querySelector('[name=gender]').value==='F' && host.querySelectorAll('[name=idNumber]')[1].value==='TEST2', 'Flat pilgrim rows and shared contact');
+  check(!host.querySelector('[name=otp]').value && !host.querySelector('[type=checkbox]').checked, 'OTP and agreements untouched');
+  stats = await run('<div hidden>'+row+'</div><section>'+row+'</section><section>'+row+ids+'</section>');
+  check(host.querySelector('[name=idNumber]').value==='TEST2','Second row ID stays with second pilgrim');
+  stats = await run('<fieldset disabled>'+row+'</fieldset><section>'+row+'</section>');
+  check(host.querySelectorAll('[name=name]')[1].value===b.name && stats.missingCount===1,'Locked first row retains its place');
+  stats = await run('<form><input name="pilgrims[0].fullName"><input aria-label="Age (years)"><label>Gender<input type=radio name=gender value=F></label><input type=radio name=gender value=M></form>');
+  check(stats.filled===3 && stats.missingCount===1 && host.querySelector('input:checked')?.value==='F','Indexed names, radio choices, extra profile');
+  stats = await run('<div><span>Full Name *</span><input></div><label>Photo ID Proof<select><option>Passport</option></select></label><input placeholder="Enter Photo ID Number">',[a]);
+  check(stats.filled===1 && !host.lastElementChild.value && host.querySelector('select').value==='Passport','Unmatched ID choice leaves ID untouched');
+  stats = await run('<input name=name><input name=age><div role=combobox aria-label=Gender onclick="this.nextElementSibling.hidden=false">Choose</div><ul hidden><li role=option onclick="this.parentElement.previousElementSibling.textContent=this.textContent">Female</li></ul>',[a]);
+  check(stats.filled===3, 'Custom dropdown');
+  host.innerHTML='<input name=mobile><input name=email><input name=otp><input name=pin>';
+  check(!TTDAdapter.isFormPresent(),'Reject sign-in form');
+  host.innerHTML='<form><input name=name></form><form><input name=idNumber></form>';
+  check(!TTDAdapter.isFormPresent(),'Do not combine separate forms');
+  stats = await run('<input name="devoteeName"><input name="dateOfBirth" type=date><input name="gender"><input name="addressLine1"><input name="pilgrimPincode"><input name="bookingDate" type=date>', [{...a,dob:'1993-01-01',address:'Example Street',pincode:'123456'}]);
+  check(stats.filled===5 && !host.lastElementChild.value, 'DOB, postal fields and untouched booking date');
+  const customRow = '<section><input name=name><input name=age><input readonly name=gender><input readonly name=idType><div><input name=idNumber></div></section>';
+  host.innerHTML='<input name=pilgrimEmail>'+customRow+customRow;
+  for (const node of host.querySelectorAll('[readonly]')) {
+    node.onclick=()=>{
+      const list=document.createElement('ul');
+      for (const text of (node.name==='gender'?['Female','Male']:['Aadhaar Card','Passport'])) {
+        const option=document.createElement('li');
+        option.className='sample_listItem';
+        option.textContent=text;
+        option.onclick=()=>{node.value=text;list.remove()};
+        list.append(option);
+      }
+      node.after(list);
+    };
+  }
+  stats=await AutofillEngine.fill([a,{...b,idType:'Passport'}],TTDAdapter);
+  const pair=TTDAdapter.scan();
+  check(stats.filled===11 && pair[0].gender[0].value==='Female' && pair[1].gender[0].value==='Male' &&
+    pair[0].idType[0].value==='Aadhaar Card' && pair[1].idType[0].value==='Passport' &&
+    pair[1].idNumber[0].value==='TEST2','Distinct genders and proof types in two custom rows');
+  pair[1].idNumber[0].after('Please enter valid Aadhar Number');
+  check(TTDAdapter.hasError(pair[1].idNumber[0]) && !TTDAdapter.hasError(pair[0].idNumber[0]),'Inline validation belongs to one row only');
+  const dependent = '<section><input name=name><input name=age><select disabled name=gender><option>M</option><option>F</option></select><input disabled name=idNumber><select disabled name=idType><option>Choose</option><option>Aadhaar Card</option><option>Passport</option></select></section>';
+  host.innerHTML = dependent + dependent + '<input name=country>';
+  host.querySelector('[name=country]').oninput = () => setTimeout(() => {
+    for (const node of host.querySelectorAll('select')) node.disabled=false;
+  },100);
+  for (const proof of host.querySelectorAll('[name=idType]')) {
+    proof.onchange=()=>{proof.previousElementSibling.disabled=false;};
+  }
+  stats=await AutofillEngine.fill([{...a,country:'India'},{...b,idType:'Passport'}],TTDAdapter);
+  check(stats.filled===11 && !stats.missingCount &&
+    [...host.querySelectorAll('[name=idNumber]')].map(el=>el.value).join(',')==='TEST1,TEST2',
+    'Country enables two pilgrim rows with proof numbers before dropdowns');
+  stats = await run(row+ids+row+ids,[{...a,idType:''},{...b,idType:undefined}]);
+  check(stats.filled===10 && [...host.querySelectorAll('[name=idNumber]')].map(n=>n.value).join(',')==='TEST1,TEST2','Two missing proof types default to Aadhaar');
+  host.innerHTML = row + '<select name=idType><option>Passport</option><option>Aadhaar</option></select><input name=idNumber disabled>';
+  const proofSelect = host.querySelector('[name=idType]');
+  proofSelect.onchange=()=>setTimeout(()=>{proofSelect.selectedIndex=0;host.lastElementChild.disabled=false},70);
+  stats=await AutofillEngine.fill([a],TTDAdapter);
+  check(!host.lastElementChild.value && stats.missingCount>0,'Never write Aadhaar if TTD resets the proof type');
+  host.replaceChildren();
+})().catch(e=>output.textContent+='ERROR '+e);
+</script>
