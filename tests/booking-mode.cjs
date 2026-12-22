@@ -18,7 +18,7 @@ const chrome={
   }}
 };
 const ctx=vm.createContext({chrome,URL,console,setInterval(){},Option:class{},document:{getElementById:element},
- ProfileStorage:{getProfiles:async()=>profiles,locked:false,lock(){}}});
+ ProfileStorage:{loadSelection:vm.runInNewContext(read('storage/profiles.js')+';ProfileStorage.loadSelection',{chrome}),getProfiles:async()=>profiles,locked:false,lock(){}}});
 const run=s=>vm.runInContext(s,ctx);
 for(const file of ['services.js','storage/aadhaar.js','booking-mode.js','popup/booking.js'])run(read(file));
 const logic=run('BookingMode');

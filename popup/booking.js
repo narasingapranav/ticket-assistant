@@ -37,7 +37,7 @@ async function prepare(keepOpening=false){
   loading=true;
   el('start').disabled=true;
   try{
-    const data=await chrome.storage.local.get(['monthly','families','selectedProfileIds','selfId']);
+    const data=await ProfileStorage.loadSelection(['monthly']);
     const profiles=await ProfileStorage.getProfiles();
     const find=id=>profiles.find(p=>p.id===id);
     groups=(data.families||[]).filter(g=>g.ids.length&&g.ids.every(find));

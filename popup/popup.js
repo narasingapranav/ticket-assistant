@@ -203,7 +203,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   async function useFamily(group,save){
     const ids=group.ids;
     const values={selectedProfileIds:ids,selfId:ids[0]};
-    if(save)values.families=[...families.filter(f=>f.id!==group.id),group];
+    if(save){
+      const others=families.filter(f=>f.id!==group.id);
+      values.families=ProfileStorage.uniqueFamilies([group,...others]);
+    }
     await chrome.storage.local.set(values);
     await loadProfiles();
     navigate('pilgrims');
@@ -239,7 +242,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   async function loadProfiles() {
     currentProfiles = (await ProfileStorage.getProfiles()).map(proofDefaults);
-    const selection = await chrome.storage.local.get(['selectedProfileIds','selfId','families']);
+    const selection = await ProfileStorage.loadSelection();
     currentProfiles=ordered(currentProfiles,selection.selectedProfileIds||[]);
     families=(selection.families||[]).map(f=>({...f,ids:f.ids.filter(id=>currentProfiles.some(p=>p.id===id))})).filter(f=>f.ids.length);
     byId('familySearch').value='';

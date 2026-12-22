@@ -94,6 +94,23 @@ const ProfileStorage = (() => {
     await chrome.storage.local.set({profiles});
     return p.id;
   }
+  // Compare membership independently of booking order. Never sort the saved IDs.
+  function uniqueFamilies(groups,preferredIds=[],selfId){
+    const seen=new Map();
+    for(const group of groups){
+      const membership=JSON.stringify([...new Set(group.ids)].sort());
+      const preferred=group.ids[0]===selfId && JSON.stringify(group.ids)===JSON.stringify(preferredIds);
+      if(!seen.has(membership)||preferred)seen.set(membership,group);
+    }
+    return [...seen.values()];
+  }
+  async function loadSelection(extra=[]){
+    const data=await chrome.storage.local.get(['families','selectedProfileIds','selfId',...extra]);
+    const groups=data.families||[];
+    data.families=uniqueFamilies(groups,data.selectedProfileIds,data.selfId);
+    if(data.families.length!==groups.length)await chrome.storage.local.set({families:data.families});
+    return data;
+  }
   async function backup(password) {
     const profiles=await getProfiles();
     requireUnlocked();
@@ -126,13 +143,13 @@ const ProfileStorage = (() => {
     const merged=[...groups];
     for(const f of families){
       const members=f.ids.map(id=>ids.get(id)).filter(Boolean);
-      if(!members.length||merged.some(g=>JSON.stringify(g.ids)===JSON.stringify(members)))continue;
+      if(!members.length)continue;
       merged.push({name:f.name,id:crypto.randomUUID(),ids:members});
     }
     const saved=await stored();
     requireUnlocked();
     const encrypted=await Promise.all(added.map(p=>protect(p,key)));
-    await chrome.storage.local.set({profiles:[...saved,...encrypted],families:merged});
+    await chrome.storage.local.set({profiles:[...saved,...encrypted],families:uniqueFamilies(merged)});
     return added.length;
   }
   async function enable(password) {
@@ -169,10 +186,10 @@ const ProfileStorage = (() => {
     const selected=selectedProfileIds.filter(keep);
     await chrome.storage.local.set({
       profiles:profiles.filter(p=>keep(p.id)),
-      families:families.map(f=>({...f,ids:f.ids.filter(keep)})).filter(f=>f.ids.length),
+      families:uniqueFamilies(families.map(f=>({...f,ids:f.ids.filter(keep)})).filter(f=>f.ids.length),selected,selfId),
       selectedProfileIds:selected,selfId:selfId===id?selected[0]||'':selfId||''
     });
   }
-  return {backup,restore,getProfiles,prepareFamily,saveProfile,deleteProfile,enable,unlock,disable,
+  return {uniqueFamilies,loadSelection,backup,restore,getProfiles,prepareFamily,saveProfile,deleteProfile,enable,unlock,disable,
     lock() { key = null; }, get enabled() { return !!vault; }, get locked() { return !!vault && !key; }};
 })();
