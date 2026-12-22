@@ -46,13 +46,20 @@ chrome.tabs = {query:async()=>[{id:1}], sendMessage:async (id,m)=>{
   await new Promise(resolve=>setTimeout(resolve,50));
   el('fillFormBtn').click();
   await new Promise(resolve=>setTimeout(resolve,50));
+  async function saved(){
+    for(let i=0;i<100;i++){
+      if(el('profileForm').classList.contains('hidden'))return;
+      await new Promise(resolve=>setTimeout(resolve,25));
+    }
+    throw Error('Save did not complete');
+  }
   const result=document.querySelector('pre');
   el('newProfileBtn').click();
   el('pname').value='Second example';
   el('pidNumber').value='0000 0000-0000';
   el('saveProfileBtn').click();
-  await new Promise(resolve=>setTimeout(resolve,100));
-  result.textContent += data.profiles.some(p=>p.idType==='Aadhaar' && p.idNumber==='000000000000') ? ' PASS direct Aadhaar' : ' FAIL direct Aadhaar';
+  await saved();
+  result.textContent += data.profiles.some(p=>p.idType==='Aadhaar' && p.sealedId && !p.idNumber) ? ' PASS direct Aadhaar' : ' FAIL direct Aadhaar';
   el('familyBtn').click();
   const pause = () => new Promise(resolve=>setTimeout(resolve,100));
   if (el('familySize').value!=='4') throw Error('Default size');
@@ -62,7 +69,7 @@ chrome.tabs = {query:async()=>[{id:1}], sendMessage:async (id,m)=>{
     el('addMember').click();
     el('pname').value=name;
     el('saveProfileBtn').click();
-    await pause();
+    await saved();
   }
   el('familySave').click();
   await pause();
@@ -71,5 +78,18 @@ chrome.tabs = {query:async()=>[{id:1}], sendMessage:async (id,m)=>{
   result.textContent += el('families').selectedOptions[0]?.text === lead?.name + ' (4)' ? ' PASS family label' : ' FAIL family label';
   result.textContent += group?.ids.length===4 && data.selectedProfileIds.length===4 &&
     data.selfId===group.ids[0] && data.profiles.length===4 ? ' PASS family' : ' FAIL family';
+  el('editFamily').click();
+  el('members').querySelectorAll('.member-row')[1].querySelector('button').click();
+  el('members').querySelectorAll('input')[3].click();
+  el('familySave').click();
+  await pause();
+  result.textContent+=data.families.length===1&&data.families[0].ids.length===3&&data.selfId===group.ids[1]?' PASS reorder':' FAIL reorder';
+  el('familySearch').value='90000';
+  el('familySearch').oninput();
+  result.textContent+=el('families').options.length===2?' PASS search':' FAIL search';
+  result.textContent+=el('checks').textContent.includes('gender')?' PASS readiness':' FAIL readiness';
+  data.manual={0:Date.now()+120000};
+  await serviceSettings();
+  result.textContent+=el('timeLeft').textContent?' PASS countdown':' FAIL countdown';
 })();
 </script>

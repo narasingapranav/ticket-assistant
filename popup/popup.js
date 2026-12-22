@@ -61,6 +61,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (self && selected.length) {
       for (const k of ['mobile','email','address','address2','city','state','country','pincode']) selected[0][k] = self[k] || selected[0][k] || '';
     }
+    if (byId('families').value && selected.length) {
+      for(const p of selected.slice(1))for(const field of ['mobile','email','address','address2','city','state','country','pincode'])p[field]=selected[0][field]||'';
+    }
     for (const p of selected) {
       p.mobile = mobileDigits(p.mobile);
       if (p.idType === 'Aadhaar' && !/^\d{12}$/.test(p.idNumber)) p.idNumber = '';
@@ -68,7 +71,36 @@ document.addEventListener('DOMContentLoaded', async () => {
     return selected;
   }
 
+  function readiness(profiles){
+    const box=byId('readyBox');
+    box.hidden=!profiles.length;
+    const issues=[];
+    const seen=new Set();
+    if(ProfileStorage.locked)issues.push('Unlock photo IDs in Settings.');
+    for(const p of profiles){
+      const fields=[];
+      if(!p.name?.trim())fields.push('name');
+      if(!p.gender)fields.push('gender');
+      if(!/^\d{1,3}$/.test(p.age)||Number(p.age)>125)fields.push('birth date or age');
+      if(!ProfileStorage.locked){
+        if(!p.idNumber||p.idType==='PAN'&&!/^[A-Z]{5}\d{4}[A-Z]$/i.test(p.idNumber))fields.push(p.idType+' number');
+        if(p.idType==='Aadhaar'&&p.idNumber){
+          if(seen.has(p.idNumber))fields.push('duplicate Aadhaar');
+          seen.add(p.idNumber);
+        }
+      }
+      if(fields.length)issues.push((p.name||'Pilgrim')+' — '+fields.join(', '));
+    }
+    const contact=profiles[0];
+    if(contact&&!/^\d{10}$/.test(contact.mobile))issues.push('Shared contact — enter a 10-digit mobile.');
+    if(contact?.email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact.email))issues.push('Check shared email.');
+    if(contact?.pincode&&!/^\d{6}$/.test(contact.pincode))issues.push('Check shared PIN code.');
+    box.classList.toggle('good',!issues.length);
+    box.querySelector('summary').textContent=issues.length?'Booking check · '+issues.length+' to review':'Booking check · Basic details complete';
+    byId('checks').textContent=[...issues,'Check any additional requirements on the service page.'].join('\n');
+  }
   function renderCopies() {
+    readiness(selectedProfiles());
     const copies = document.getElementById('copies');
     const total = document.querySelectorAll('.profile-checkbox:checked').length;
     byId('count').textContent = currentProfiles.length ? total + ' selected' : '';
@@ -108,87 +140,117 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   let families = [];
   let addingMember = false;
+  let editingFamily;
   const familyPick = byId('families');
   const memberIds = () => [...byId('members').querySelectorAll('input:checked')].map(el=>el.value);
-  function countMembers() {
-    const count = memberIds().length;
-    const size = byId('familySize');
-    byId('familyCount').textContent = count + ' of ' + (size.value || '—') + ' selected';
-    byId('familySave').disabled = !size.validity.valid || count !== size.valueAsNumber;
+  const leadName=ids=>currentProfiles.find(p=>p.id===ids[0])?.name?.trim()||'Family';
+  function countMembers(){
+    const count=memberIds().length;
+    const size=byId('familySize');
+    byId('familyCount').textContent=count+' of '+(size.value||'—')+' selected';
+    byId('familySave').disabled=!count||!size.validity.valid||count!==size.valueAsNumber;
   }
-  function renderMembers(ids) {
-    const list = byId('members');
+  function ordered(profiles,ids){
+    const byKey=new Map(profiles.map(p=>[p.id,p]));
+    return [...ids.map(id=>byKey.get(id)).filter(Boolean),...profiles.filter(p=>!ids.includes(p.id))];
+  }
+  function renderMembers(ids){
+    const list=byId('members');
     list.replaceChildren();
-    for (const p of currentProfiles) {
-      const label = document.createElement('label');
-      const box = document.createElement('input');
-      box.type = 'checkbox';
-      box.value = p.id;
-      box.checked = ids.includes(p.id);
-      box.onchange = countMembers;
-      label.append(box, p.name);
-      list.append(label);
+    for(const p of ordered(currentProfiles,ids)){
+      const row=document.createElement('div');
+      row.className='member-row';
+      const label=document.createElement('label');
+      const box=document.createElement('input');
+      box.type='checkbox';box.value=p.id;box.checked=ids.includes(p.id);
+      box.onchange=()=>{
+        if(editingFamily)byId('familySize').value=Math.max(1,memberIds().length);
+        countMembers();
+      };
+      label.append(box,p.name);row.append(label);
+      for(const up of [true,false]){
+        const move=document.createElement('button');
+        move.className='text-btn';move.textContent=up?'↑':'↓';
+        move.setAttribute('aria-label','Move '+p.name+(up?' up':' down'));
+        move.onclick=()=>{
+          const sibling=up?row.previousElementSibling:row.nextElementSibling;
+          if(sibling)list.insertBefore(up?row:sibling,up?sibling:row);
+          move.focus();
+        };
+        row.append(move);
+      }
+      list.append(row);
     }
+    if(editingFamily)byId('familySize').value=Math.max(1,ids.length);
     countMembers();
   }
-  function startFamily() {
-    byId('familyName').value = families.length ? 'Family ' + (families.length + 1) : 'My family';
-    byId('familySize').value = '4';
-    renderMembers(selectedProfiles().slice(0,4).map(p=>p.id));
+  function startFamily(group){
+    editingFamily=group?.ids?group:null;
+    byId('familyHeading').textContent=editingFamily?'Edit family':'Add family';
+    byId('familySize').value='4';
+    renderMembers(editingFamily?.ids||selectedProfiles().slice(0,4).map(p=>p.id));
     navigate('family');
-    byId('familyName').select();
+    byId('familySize').focus();
   }
-  byId('familySize').oninput = countMembers;
-  byId('familyBtn').onclick = startFamily;
-  byId('familyCancel').onclick = () => navigate('pilgrims');
-  byId('addMember').onclick = () => {
-    addingMember = !ProfileStorage.locked;
+  byId('familySize').oninput=countMembers;
+  byId('familyBtn').onclick=()=>startFamily();
+  byId('editFamily').onclick=()=>startFamily(families.find(f=>f.id===familyPick.value));
+  byId('familyCancel').onclick=()=>navigate('pilgrims');
+  byId('addMember').onclick=()=>{
+    addingMember=!ProfileStorage.locked;
     openEditForm(null);
   };
-  async function useFamily(group,save) {
-    const ids = group.ids;
-    const values = {selectedProfileIds:ids,selfId:ids[0]};
-    if (save) values.families = [...families,group];
+  async function useFamily(group,save){
+    const ids=group.ids;
+    const values={selectedProfileIds:ids,selfId:ids[0]};
+    if(save)values.families=[...families.filter(f=>f.id!==group.id),group];
     await chrome.storage.local.set(values);
     await loadProfiles();
     navigate('pilgrims');
-    familyPick.value = group.id;
+    familyPick.value=group.id;
+    byId('editFamily').disabled=false;
   }
-  familyPick.onchange = async () => {
-    const group = families.find(f=>f.id===familyPick.value);
-    if (group) await useFamily(group,false);
+  function showFamilies(selected){
+    const term=byId('familySearch').value.trim().toLowerCase();
+    const digits=/^[+()0-9 \-]+$/.test(term)?term.replace(/\D/g,''):'';
+    const matches=families.filter(f=>f.ids.some(id=>{
+      const p=currentProfiles.find(p=>p.id===id);
+      return p.name.toLowerCase().includes(term)||!!digits&&mobileDigits(p.mobile).includes(digits);
+    }));
+    familyPick.replaceChildren(new Option(matches.length?'Select family…':'No matching family',''));
+    for(const f of matches)familyPick.add(new Option(leadName(f.ids)+' ('+f.ids.length+')',f.id));
+    familyPick.value=matches.some(f=>f.id===selected)?selected:'';
+    byId('familyTools').hidden=familyPick.hidden=!families.length;
+    byId('editFamily').disabled=!familyPick.value;
+  }
+  byId('familySearch').oninput=()=>showFamilies(familyPick.value);
+  familyPick.onchange=async()=>{
+    const group=families.find(f=>f.id===familyPick.value);
+    byId('editFamily').disabled=!group;
+    if(group)await useFamily(group,false);
   };
-  byId('familySave').onclick = async () => {
-    const name = byId('familyName');
-    const title = name.value.trim();
-    name.setCustomValidity(!title ? 'Enter a family name.' :
-      families.some(f=>f.name.toLowerCase()===title.toLowerCase()) ? 'Use a different family name.' : '');
-    if (!name.reportValidity()) return;
-    byId('familySave').disabled = true;
-    try { await useFamily({id:crypto.randomUUID(), name:title, ids:memberIds()},true); }
-    catch { byId('familyCount').textContent = 'Could not save family. Check local storage.'; }
-    finally { byId('familySave').disabled = false; }
+  byId('familySave').onclick=async()=>{
+    const ids=memberIds();
+    byId('familySave').disabled=true;
+    try{await useFamily({id:editingFamily?.id||crypto.randomUUID(),name:leadName(ids),ids},true);}
+    catch{byId('familyCount').textContent='Could not save family. Check local storage.';}
+    finally{countMembers();}
   };
 
   async function loadProfiles() {
     currentProfiles = (await ProfileStorage.getProfiles()).map(proofDefaults);
     const selection = await chrome.storage.local.get(['selectedProfileIds','selfId','families']);
-    families = (selection.families || []).filter(f=>f.ids.every(id=>currentProfiles.some(p=>p.id===id)));
-    familyPick.replaceChildren(new Option('Select family…',''));
-    for (const family of families) {
-      const first = currentProfiles.find(p => p.id === family.ids[0]);
-      const label = first?.name?.trim() || family.name;
-      familyPick.add(new Option(label + ' (' + family.ids.length + ')', family.id));
-    }
-    familyPick.hidden = !families.length;
-    familyPick.value = families.find(f=>selection.selfId===f.ids[0] &&
-      JSON.stringify(selection.selectedProfileIds)===JSON.stringify(f.ids))?.id || '';
+    currentProfiles=ordered(currentProfiles,selection.selectedProfileIds||[]);
+    families=(selection.families||[]).map(f=>({...f,ids:f.ids.filter(id=>currentProfiles.some(p=>p.id===id))})).filter(f=>f.ids.length);
+    byId('familySearch').value='';
+    showFamilies(families.find(f=>selection.selfId===f.ids[0] &&
+      JSON.stringify(selection.selectedProfileIds)===JSON.stringify(f.ids))?.id);
     const self = byId('self');
     self.replaceChildren(new Option('First selected',''));
     currentProfiles.forEach(p => self.add(new Option(p.name,p.id)));
     self.value = currentProfiles.some(p => p.id === selection.selfId) ? selection.selfId : '';
     self.onchange = async () => {
-      familyPick.value = '';
+      familyPick.value = ''; byId('editFamily').disabled=true;
       renderCopies();
       await chrome.storage.local.set({selfId:self.value});
     };
@@ -217,7 +279,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         ? selectedProfileIds.includes(p.id)
         : i === 0;
       chk.addEventListener('change', async () => {
-        familyPick.value = '';
+        familyPick.value = ''; byId('editFamily').disabled=true;
         const selected = Array.from(document.querySelectorAll('.profile-checkbox:checked'))
           .map(checkbox => checkbox.value);
         renderCopies();
@@ -340,9 +402,11 @@ document.addEventListener('DOMContentLoaded', async () => {
       country: document.getElementById('pcountry').value,
       pincode: document.getElementById('ppincode').value
     };
+    saveProfileBtn.disabled=true;
     let savedId;
     try { savedId = await ProfileStorage.saveProfile(p); }
-    catch { alert('Could not save. Check the ID lock and browser storage.'); return; }
+    catch (error) { alert(error.message || 'Could not save profile.'); return; }
+    finally { saveProfileBtn.disabled=false; }
     await loadProfiles();
     if (addingMember) renderMembers([...memberIds(),savedId]);
     closeEditor();

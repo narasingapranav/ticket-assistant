@@ -67,13 +67,31 @@ async function decryptReply(box,invite){
 return async function bindInvites(refresh){
   const $=name=>document.getElementById('invite'+name);
   const store=chrome.storage.local;
-  let {familyInvite:invite}=await store.get(['familyInvite']), reply;
+  const data=await store.get(['familyInvite','familyInvites','replyAlerts','replyReady']);
+  let invites=(data.familyInvites||[data.familyInvite]).filter(i=>i&&i.expires>Date.now());
+  let ready=data.replyReady||[];
+  let invite=invites.find(i=>ready.includes(i.token))||invites[0], reply;
   const say=s=>$('Status').textContent=s;
+  if(data.familyInvite||data.familyInvites?.length!==invites.length){
+    await store.set({familyInvites:invites});
+    if(data.familyInvite)await store.remove('familyInvite');
+  }
+  $('Alerts').checked=data.replyAlerts!==false;
+  $('Alerts').onchange=()=>store.set({replyAlerts:$('Alerts').checked});
+  function options(){
+    $('Pick').replaceChildren(...invites.map((i,n)=>new Option(
+      (ready.includes(i.token)?'Reply · ':'')+(i.label||'Link '+(n+1))+' · '+new Date(i.expires).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}),i.token)));
+    $('Pick').value=invite?.token||'';
+    const count=invites.filter(i=>ready.includes(i.token)).length;
+    document.querySelector('#invites summary').textContent=count?'Family replies · '+count+' ready':'Request family details'+(invites.length?' ('+invites.length+')':'');
+  }
+  chrome.storage.onChanged?.addListener(changes=>{
+    if(changes.replyReady){ready=changes.replyReady.newValue||[]; options();}
+  });
   function display(){
-    $('New').hidden=!!invite;
+    options();
     $('Active').hidden=!invite;
     $('Review').hidden=!reply;
-    document.querySelector('#invites summary').textContent=reply?'Family reply ready · Review':'Request family details';
     $('Copy').hidden=$('Link').hidden=!!reply;
     $('Link').value=invite?.link||'';
     const first=reply?.[0];
@@ -81,18 +99,16 @@ return async function bindInvites(refresh){
       ...reply.map(p=>[p.name,p.dob?p.dob.split('-').reverse().join('/')+' (age '+p.age+')':p.age,p.gender,p.idNumber?'•••• '+p.idNumber.slice(-4):''].filter(Boolean).join(' · ')),
       ...[first.mobile,first.email,first.address,first.address2,first.city,first.state,first.country,first.pincode].filter(Boolean)
     ].join('\n'):'';
-    $('Privacy').hidden=!first?.idNumber||ProfileStorage.enabled;
+    $('Save').textContent=reply?'Save family · '+first.name:'Save family';
   }
-  async function finish(message){
-    const old=invite;
-    await store.remove('familyInvite');
-    invite=reply=null;
+  function next(message){
+    invites=invites.filter(i=>i.token!==invite.token);
+    invite=invites[0];reply=null;
     display();say(message);
-    api('close',old).catch(()=>say(message+' Remote cleanup failed. Access expires automatically.'));
   }
   function on(name,fn){
     $(name).onclick=async ()=>{
-      const buttons=document.getElementById('invites').querySelectorAll('button');
+      const buttons=document.getElementById('invites').querySelectorAll('button,select');
       buttons.forEach(b=>b.disabled=true);
       try{await fn()}catch(e){say(e.message || 'Please try again.')}
       finally{buttons.forEach(b=>b.disabled=false)}
@@ -101,47 +117,52 @@ return async function bindInvites(refresh){
   on('New',async()=>{
     say('Creating link…');
     const next=await createInvite();
-    await store.set({familyInvite:next});
-    invite=next;
-    display();
-    say('Link ready. Expires '+new Date(invite.expires).toLocaleString());
+    next.label=$('Label').value.trim()||'Link '+next.token.slice(0,5);
+    const active=invites.filter(i=>i.expires>Date.now());
+    await store.set({familyInvites:[next,...active]});
+    invites=[next,...active]; invite=next;reply=null;
+    $('Label').value='';
+    display();say('Link ready. Expires '+new Date(invite.expires).toLocaleString());
   });
   on('Copy',async()=>{
     $('Link').select();
     await navigator.clipboard.writeText(invite.link);
     say('Copied. Share privately with one trusted person.');
   });
+  $('Pick').onchange=()=>{
+    invite=invites.find(i=>i.token===$('Pick').value);
+    reply=null;display();$('Check').click();
+  };
   on('Check',async()=>{
     say('Checking…');
     const box=await api('read',invite);
-    if(!box)return say((invite.version>=2?'Waiting for a reply. ':'Older link without Aadhaar. Revoke and recreate to include it. ')+'Expires '+new Date(invite.expires).toLocaleString());
+    if(!box)return say('Waiting for a reply. Expires '+new Date(invite.expires).toLocaleString());
     reply=await decryptReply(box,invite);
-    display();say('Review before saving. Each person will be added as a new pilgrim.');
+    if(!ready.includes(invite.token))ready.push(invite.token);
+    display();say('Review before saving. The first pilgrim names this family.');
   });
   on('Cancel',async()=>{
     if(!confirm('Revoke this invitation and discard any reply?'))return;
-    if(Date.now()<invite.expires)await api('close',invite);
-    await store.remove('familyInvite');
-    invite=reply=null;
-    display();say('Link closed.');
+    if(Date.now()<invite.expires) {
+      try{await api('close',invite);}catch(e){if(e.message!=='Link expired or revoked.')throw e;}
+    }
+    await store.set({familyInvites:invites.filter(i=>i.token!==invite.token)});
+    next('Link closed.');
   });
   on('Save',async()=>{
-    const name=$('Title').value.trim();
-    const {profiles=[],families=[],familyInvite}=await store.get(['profiles','families','familyInvite']);
-    if(familyInvite?.token!==invite.token || Date.now()>=invite.expires)return say('Invitation expired or closed.');
-    if(!name||families.some(f=>f.name.toLowerCase()===name.toLowerCase()))return say('Enter a unique family name.');
-    if(ProfileStorage.locked)return say('Unlock IDs in Settings first.');
+    if(!reply||Date.now()>=invite.expires)return say('Invitation expired or closed.');
     const added=await ProfileStorage.prepareFamily(reply.map(p=>({...p,idType:'Aadhaar'})));
+    const {profiles=[],families=[],familyInvites=[]}=await store.get(['profiles','families','familyInvites']);
+    if(!familyInvites.some(i=>i.token===invite.token))return say('Link already closed.');
     const ids=added.map(p=>p.id);
-    await store.set({profiles:[...profiles,...added],families:[...families,{id:crypto.randomUUID(),name,ids}],
-      selectedProfileIds:ids,selfId:ids[0],familyInvite:null});
-    await finish(invite.version>=2?'Family saved with shared contact details.':'Family saved. Add Aadhaar locally for each pilgrim.');
+    const old=invite;
+    await store.set({profiles:[...profiles,...added],families:[...families,{id:crypto.randomUUID(),name:reply[0].name,ids}],
+      selectedProfileIds:ids,selfId:ids[0],familyInvites:familyInvites.filter(i=>i.token!==old.token)});
+    next('Family saved with shared contact details.');
+    api('close',old).catch(()=>say('Saved. Remote reply expires automatically.'));
     await refresh();
   });
   display();
-  if(invite){
-    if(Date.now()>=invite.expires)await finish('Previous link expired.');
-    else $('Check').click();
-  }
+  if(invite)$('Check').click();
 };
 })();

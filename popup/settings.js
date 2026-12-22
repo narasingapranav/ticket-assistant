@@ -4,6 +4,7 @@ async function serviceSettings() {
   const data = await chrome.storage.local.get(['manual','notices','reminders','pendingVersion']);
   byId('reminders').checked = !!data.reminders;
   byId('pending').textContent = data.pendingVersion ? 'Update waiting for TTD tabs to close.' : '';
+  showCountdown(data);
   const times = openings(data);
   byId('services').replaceChildren();
   Services.forEach(([title],i) => {
@@ -22,8 +23,8 @@ async function serviceSettings() {
 
 function lockDisplay() {
   const {enabled,locked} = ProfileStorage;
-  byId('security').textContent = 'Photo ID lock · ' + (locked ? 'Locked' : enabled ? 'Unlocked' : 'Off');
-  byId('lockAction').textContent = locked ? 'Unlock' : enabled ? 'Lock now' : 'Enable encryption';
+  byId('security').textContent = 'Photo ID lock · ' + (locked ? 'Locked' : enabled ? 'Unlocked' : 'Device encryption');
+  byId('lockAction').textContent = locked ? 'Unlock' : enabled ? 'Lock now' : 'Set password';
   byId('password').hidden = enabled && !locked;
   byId('confirmPassword').hidden = enabled;
   byId('disableLock').hidden = !enabled || locked;
@@ -32,6 +33,7 @@ function lockDisplay() {
 function bindSettings(refreshProfiles) {
   Services.forEach(([title],i) => byId('serviceChoice').add(new Option(title,i)));
   serviceSettings();
+  bindBackup(refreshProfiles);
   const alerts = byId('queueAlerts');
   chrome.storage.local.get('queueAlerts').then(data=>{ alerts.checked = !!data.queueAlerts; });
   alerts.onchange = () => chrome.storage.local.set({queueAlerts:alerts.checked});
@@ -67,7 +69,7 @@ function bindSettings(refreshProfiles) {
     byId('lockAction').disabled = byId('disableLock').disabled = true;
     try {
       if (remove) {
-        if (!confirm('Store ID numbers without encryption on this device?')) return;
+        if (!confirm('Remove the password requirement and keep device encryption?')) return;
         await store.disable();
       } else if (store.locked) await store.unlock(password);
       else if (store.enabled) store.lock();
@@ -95,4 +97,57 @@ function bindSettings(refreshProfiles) {
   }
   byId('lockAction').onclick = () => changeLock(false);
   byId('disableLock').onclick = () => changeLock(true);
+}
+let countdownTimer;
+function showCountdown(data){
+  clearInterval(countdownTimer);
+  function tick(){
+    const times=openings(data);
+    const time=Math.min(...times.filter(Boolean));
+    byId('countdown').hidden=!Number.isFinite(time);
+    if(!Number.isFinite(time))return;
+    const index=times.indexOf(time);
+    const seconds=Math.max(0,Math.ceil((time-Date.now())/1000));
+    const clock=[Math.floor(seconds/3600)%24,Math.floor(seconds/60)%60,seconds%60]
+      .map(n=>String(n).padStart(2,'0')).join(':');
+    byId('nextService').textContent=Services[index][0];
+    byId('timeLeft').textContent=(seconds>=86400?Math.floor(seconds/86400)+'d ':'')+clock;
+    byId('nextDate').textContent=ist(time)+(data.manual?.[index]?' · manual':' · tentative');
+  }
+  tick();
+  countdownTimer=setInterval(tick,1000);
+}
+function bindBackup(refresh){
+  const status=byId('backupStatus'), password=byId('backupPassword'), repeat=byId('backupRepeat');
+  async function run(restore){
+    const file=byId('backupFile').files[0];
+    if(ProfileStorage.locked){status.textContent='Unlock IDs before using backups.';return;}
+    if(password.value.length<10||(!restore&&password.value!==repeat.value)){
+      status.textContent='Use at least ten characters. Repeat the password for export.';return;
+    }
+    if(restore&&(!file||file.size>25000000)){status.textContent='Choose a backup under 25 MB.';return;}
+    if(restore&&!confirm('Add saved pilgrims and families from this file? Existing profiles will be kept.'))return;
+    byId('importBackup').disabled=byId('exportBackup').disabled=true;
+    try{
+      if(restore){
+        const count=await ProfileStorage.restore(await file.text(),password.value);
+        await refresh();
+        status.textContent='Imported '+count+' new pilgrims. Existing profiles were kept.';
+      }else{
+        const json=await ProfileStorage.backup(password.value);
+        const url=URL.createObjectURL(new Blob([json],{type:'application/json'}));
+        const link=document.createElement('a');
+        link.href=url;link.download='TicketAssist-'+new Date().toISOString().slice(0,10)+'.json';
+        link.click();setTimeout(()=>URL.revokeObjectURL(url),60000);
+        status.textContent='Encrypted backup prepared. Check Downloads.';
+      }
+    }catch(e){
+      status.textContent=/^(Duplicate Aadhaar|Profile conflict)/.test(e.message)?e.message:'Check your backup password, file and local storage.';
+    }finally{
+      password.value=repeat.value='';
+      byId('importBackup').disabled=byId('exportBackup').disabled=false;
+    }
+  }
+  byId('importBackup').onclick=()=>run(true);
+  byId('exportBackup').onclick=()=>run(false);
 }

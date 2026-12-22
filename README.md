@@ -1,8 +1,8 @@
-# TicketAssist 0.6.0 · experimental booking timer
+# TicketAssist 0.6.1 · family management and booking reminders
 
 ## Family invitations
 
-Under Pilgrims, open Request family details and create a link. Copy the entire link privately to one trusted person. Anyone with it can submit once for 1–8 people. Use the same browser profile and extension installation to check the reply within 24 hours. Opening the popup checks automatically while a link is pending. Review and save to create new pilgrims and select the new family. New invitations request a name, date of birth, gender and 12-digit Aadhaar per pilgrim. Age is recalculated at booking using the current date in India. The optional shared phone, email and postal address are copied to every imported profile. Review shows only the last four digits. Enable Photo ID lock before saving to encrypt IDs locally. Older invitations still require local ID entry. Revoking discards a pending reply.
+Under Pilgrims, open Request family details and create a link. Copy the entire link privately to one trusted person. Anyone with it can submit once for 1–8 people. Use the same browser profile and extension installation to check the reply within 24 hours. Create multiple links with optional local labels. Switch links using Active links. Chrome checks for encrypted replies every minute while notifications are enabled and links are active. Turn off reply alerts under Request family details to stop background checks. Review and save to create new pilgrims and select the new family. New invitations request a name, date of birth, gender and 12-digit Aadhaar per pilgrim. Age is recalculated at booking using the current date in India. The optional shared phone, email and postal address are copied to every imported profile. Review shows only the last four digits. Local ID encryption is automatic. A password lock is optional. Older invitations still require local ID entry. Revoking discards a pending reply.
 
 The public TicketAssist Family site receives encrypted replies and invitation metadata. The form encrypts with AES-GCM and wraps the key with the public RSA-OAEP key in the URL fragment. The private key and read token stay in local extension storage. Clearing extension storage loses access. Expired replies become inaccessible, and physical cleanup of expired ciphertext is opportunistic. The service is separate from TTD.
 
@@ -12,13 +12,19 @@ This feature does not shorten a queue or reserve tickets. No background requests
 
 Unofficial local Chrome extension for entering saved pilgrim details on TTD. No voucher, account with the extension, tracking or remote profile storage.
 
+## Encrypted backup
+
+In Settings, use Encrypted backup to download a password-protected file of saved profiles and families. Unlock first if needed. Restore with the same backup password. Import adds missing profiles without overwriting existing ones. Duplicate Aadhaar conflicts stop the import. Invitations, keys and reminders are excluded. Keep your backup file and password safe before removing the extension or clearing browser storage.
+
+Under Services, the nearest scheduled opening counts down in the popup. Verify times with TTD.
+
 ## Installation
 
 For an existing unpacked installation update the same directory and reload TicketAssist in chrome://extensions. Refresh TTD tabs before starting a booking. For a new copy, extract the ZIP, enable Developer mode and choose Load unpacked on the directory containing manifest.json. A different folder can create a different installation with separate profile storage.
 
 ## Add family
 
-Select Add family, choose existing pilgrims or save new ones, then save the group. Four is the default size. Use the saved family selector to recall the members in profile order. The first selected member is the default shared contact. Check that the number of selected members matches the TTD form.
+Select Add family, choose existing pilgrims or save new ones, then save the group. Four is the default size. Use the saved family selector to recall the members in saved order. Search by a member’s name or mobile. Edit family lets you check, uncheck or reorder members. The first checked name labels the family. Booking check flags basic issues but does not verify eligibility. Duplicate Aadhaar entries are rejected. The first selected member is the default shared contact. Check that the number of selected members matches the TTD form.
 
 ## Aadhaar entry
 
@@ -43,7 +49,7 @@ Search the Services tab for a booking link. Expand the Opening reminders section
 
 ## Privacy and updates
 
-Chrome local storage holds profile details. Optional photo ID protection uses Web Crypto AES-256-GCM, individual random IVs and a PBKDF2-SHA256 key derived from the password with a random salt and 600,000 iterations. Only the ID number is encrypted. Keep your password safe. There is no recovery. Unlock before editing. Closing the popup discards its key. Data already copied, displayed, or sent to an active helper may remain accessible. Use Escape and clear clipboard history on shared devices. Lock now also requests helper removal from open TTD tabs.
+Chrome local storage holds profile details. ID numbers use a non-exportable AES key in extension IndexedDB by default. This protects stored values but anyone using the same Chrome profile can open the extension. Do not downgrade the same installation after encryption. Optional password protection uses Web Crypto AES-256-GCM, individual random IVs and a PBKDF2-SHA256 key derived from the password with a random salt and 600,000 iterations. Only the ID number is encrypted. Keep your password safe. There is no recovery. Unlock before editing. Closing the popup discards its key. Data already copied, displayed, or sent to an active helper may remain accessible. Use Escape and clear clipboard history on shared devices. Lock now also requests helper removal from open TTD tabs.
 
 Unpacked copies require manual updates. For a future Chrome Web Store installation, Chrome supplies updates. TicketAssist defers its own update reload while TTD tabs are open. Chrome controls browser restarts. Changes appear in the popup.
 

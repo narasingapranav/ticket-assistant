@@ -60,6 +60,6 @@ document.querySelector('#start').onclick=()=>FieldHelp.show([profile],TTDAdapter
   await ProfileStorage.saveProfile({id:'a',name:'Test',idNumber:'TEST456'});
   check(!JSON.stringify(data).includes('TEST456'),'Updated ID encrypted');
   await ProfileStorage.disable();
-  check(data.profiles[0].idNumber==='TEST456' && !data.vault,'Remove lock');
+  check(!data.profiles[0].idNumber && data.profiles[0].sealedId && (await ProfileStorage.getProfiles())[0].idNumber==='TEST456' && !data.vault,'Remove lock');
 })().catch(e=>check(false,e.message));
 </script>

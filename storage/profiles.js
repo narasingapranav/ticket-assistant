@@ -24,37 +24,119 @@ const ProfileStorage = (() => {
     vault = data.vault;
     return data.profiles || [];
   }
+  // IndexedDB can persist a non-exportable CryptoKey without storing it with the profiles.
+  let deviceKey;
+  async function localKey() {
+    if (deviceKey) return deviceKey;
+    const candidate = await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+    deviceKey = await new Promise((resolve,reject)=>{
+      const req = indexedDB.open('ticketassist-keys',1);
+      req.onupgradeneeded = () => req.result.createObjectStore('keys');
+      req.onerror = () => reject(req.error);
+      req.onsuccess = () => {
+        const db=req.result;
+        const tx=db.transaction('keys','readwrite');
+        const store=tx.objectStore('keys');
+        const get=store.get('ids');
+        get.onsuccess=()=>{ if(!get.result) store.add(candidate,'ids'); };
+        tx.oncomplete=()=>{db.close(); resolve(get.result||candidate);};
+        tx.onabort=()=>{db.close(); reject(tx.error);};
+      };
+    });
+    return deviceKey;
+  }
+  async function protect(profile,secret) {
+    const {idNumber,sealedId,...p}=profile;
+    if(idNumber)p.sealedId=await seal(secret||await localKey(),p.id,idNumber);
+    return p;
+  }
+  function checkDuplicates(incoming,existing) {
+    const seen=new Set();
+    const number=p=>!p.idType||/^a+dh?a+r(?:\s*card)?$/i.test(p.idType.trim()) ?
+      String(p.idNumber||'').replace(/[\s-]/g,'') : '';
+    for(const p of existing)seen.add(number(p));
+    for(const p of incoming){
+      const id=number(p);
+      if(id&&seen.has(id))throw Error('Duplicate Aadhaar. Use the saved pilgrim instead.');
+      seen.add(id);
+    }
+  }
   async function getProfiles() {
-    const profiles = await stored();
-    return Promise.all(profiles.map(async ({sealedId,...p}) => {
-      if (sealedId) p.idNumber = key ? await open(key,p.id,sealedId) : '';
+    let profiles=await stored();
+    if(!vault&&profiles.some(p=>p.idNumber)){
+      profiles=await Promise.all(profiles.map(p=>p.idNumber?protect(p):p));
+      await chrome.storage.local.set({profiles});
+    }
+    return Promise.all(profiles.map(async ({sealedId,...p})=>{
+      if(sealedId)p.idNumber=vault&&!key?'':await open(vault?key:await localKey(),p.id,sealedId);
       return p;
     }));
   }
-  async function prepare(profile) {
-    if (vault && !key) throw new Error('Unlock IDs before editing profiles.');
-    const p = {...profile, id:profile.id || crypto.randomUUID()};
-    if (vault) {
-      if (p.idNumber) p.sealedId = await seal(key,p.id,p.idNumber);
-      delete p.idNumber;
-    }
-    return p;
+  function requireUnlocked(){
+    if(vault&&!key)throw Error('Unlock IDs in Settings first.');
   }
   async function prepareFamily(members) {
-    await stored();
-    return Promise.all(members.map(prepare));
+    const existing=await getProfiles();
+    requireUnlocked();
+    checkDuplicates(members,existing);
+    return Promise.all(members.map(p=>protect({...p,id:crypto.randomUUID()},key)));
   }
   async function saveProfile(profile) {
-    const profiles = await stored();
-    const p = await prepare(profile);
-    const index = profiles.findIndex(item => item.id === p.id);
-    if (index < 0) profiles.push(p);
-    else profiles[index] = p;
+    const existing=await getProfiles();
+    requireUnlocked();
+    checkDuplicates([profile],existing.filter(p=>p.id!==profile.id));
+    const profiles=await stored();
+    requireUnlocked();
+    const p=await protect({...profile,id:profile.id||crypto.randomUUID()},key);
+    const index=profiles.findIndex(item=>item.id===p.id);
+    if(index<0)profiles.push(p);
+    else profiles[index]=p;
     await chrome.storage.local.set({profiles});
     return p.id;
   }
+  async function backup(password) {
+    const profiles=await getProfiles();
+    requireUnlocked();
+    if(password.length<10)throw Error('Use at least 10 characters.');
+    const {families=[]}=await chrome.storage.local.get(['families']);
+    const salt=bytes(16);
+    const payload=await seal(await derive(password,salt),'TicketAssist-1',JSON.stringify({profiles,families}));
+    return JSON.stringify({version:1,salt:[...salt],payload});
+  }
+  async function restore(text,password) {
+    const file=JSON.parse(text);
+    if(file.version!==1||file.salt?.length!==16)throw Error('Invalid backup.');
+    const raw=await open(await derive(password,file.salt),'TicketAssist-1',file.payload);
+    const {profiles,families}=JSON.parse(raw);
+    if(!Array.isArray(profiles)||!Array.isArray(families)||profiles.some(p=>typeof p.name!=='string'||typeof p.id!=='string'||!p.id))
+      throw Error('Invalid backup.');
+    const existing=await getProfiles();
+    requireUnlocked();
+    const groups=(await chrome.storage.local.get(['families'])).families||[];
+    const ids=new Map(), added=[];
+    for(const p of profiles){
+      if(ids.has(p.id))throw Error('Invalid backup.');
+      const same=existing.find(q=>q.id===p.id);
+      if(same&&(same.idNumber||'')!==(p.idNumber||''))throw Error('Profile conflict. No changes made.');
+      const id=p.id;
+      ids.set(p.id,id);
+      if(!same)added.push({...p,id});
+    }
+    checkDuplicates(added,existing);
+    const merged=[...groups];
+    for(const f of families){
+      const members=f.ids.map(id=>ids.get(id)).filter(Boolean);
+      if(!members.length||merged.some(g=>JSON.stringify(g.ids)===JSON.stringify(members)))continue;
+      merged.push({name:f.name,id:crypto.randomUUID(),ids:members});
+    }
+    const saved=await stored();
+    requireUnlocked();
+    const encrypted=await Promise.all(added.map(p=>protect(p,key)));
+    await chrome.storage.local.set({profiles:[...saved,...encrypted],families:merged});
+    return added.length;
+  }
   async function enable(password) {
-    const profiles = await stored();
+    const profiles = await getProfiles();
     if (vault || password.length < 10) throw new Error('Use at least 10 characters.');
     const salt = [...bytes(16)];
     const secret = await derive(password,salt);
@@ -76,14 +158,21 @@ const ProfileStorage = (() => {
   async function disable() {
     const profiles = await getProfiles();
     if (!key) throw new Error('Unlock first');
-    await chrome.storage.local.set({profiles,vault:null});
+    await chrome.storage.local.set({profiles:await Promise.all(profiles.map(p=>protect(p))),vault:null});
     key = vault = null;
   }
   async function deleteProfile(id) {
     const profiles = await stored();
     if (vault && !key) throw new Error('Unlock first');
-    await chrome.storage.local.set({profiles:profiles.filter(p => p.id !== id)});
+    const {families=[],selectedProfileIds=[],selfId}=await chrome.storage.local.get(['families','selectedProfileIds','selfId']);
+    const keep=other=>other!==id;
+    const selected=selectedProfileIds.filter(keep);
+    await chrome.storage.local.set({
+      profiles:profiles.filter(p=>keep(p.id)),
+      families:families.map(f=>({...f,ids:f.ids.filter(keep)})).filter(f=>f.ids.length),
+      selectedProfileIds:selected,selfId:selfId===id?selected[0]||'':selfId||''
+    });
   }
-  return {getProfiles,prepareFamily,saveProfile,deleteProfile,enable,unlock,disable,
+  return {backup,restore,getProfiles,prepareFamily,saveProfile,deleteProfile,enable,unlock,disable,
     lock() { key = null; }, get enabled() { return !!vault; }, get locked() { return !!vault && !key; }};
 })();

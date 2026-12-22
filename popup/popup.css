@@ -143,3 +143,20 @@ h4 {margin:6px 0 0;color:var(--wine);font-size:16px}
 #invites button {margin:4px 0;min-height:34px}
 #invites input {width:100%;min-width:0}
 #invites [hidden] {display:none!important}
+
+.family-row,.member-row {display:flex;align-items:center;gap:6px}
+.family-row select,.member-row label {flex:1;min-width:0}
+.family-row button {white-space:nowrap}
+#familySearch,#invitePick,#backupFile {width:100%;margin:4px 0 8px}
+#invites input[type=checkbox] {width:auto}
+#invites label,#backups label {display:block;margin:8px 0;font-size:13px}
+#inviteSave {max-width:100%;overflow-wrap:anywhere}
+.member-row {padding-right:6px}
+.member-row button {padding:4px 9px}
+#checks {white-space:pre-line;line-height:1.6;overflow-wrap:anywhere}
+#readyBox summary {color:#86500b}
+#readyBox.good summary {color:#186044}
+#countdown {background:#482037;color:#fff8ef;padding:14px;margin:12px 0}
+#countdown strong {display:block;margin-top:6px}
+#timeLeft {color:#ffddab;font-size:23px;font-variant-numeric:tabular-nums;margin:5px 0}
+#backups input {max-width:100%;box-sizing:border-box}
