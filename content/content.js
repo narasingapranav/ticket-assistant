@@ -8,8 +8,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   const detected = performance.now();
   if (request.action === 'checkPage') {
     const nav = performance.getEntriesByType('navigation')[0];
-    const queued = !rows.length && /placed in a virtual queue/i.test(document.body.innerText);
-    sendResponse({ queued, serviceLoad, load: nav?.loadEventEnd || nav?.domContentLoadedEventEnd, isSupported: !!rows.length, adapterName: 'TTD', count: rows.length });
+    sendResponse({ ...queueStatus(), serviceLoad, load: nav?.loadEventEnd || nav?.domContentLoadedEventEnd, isSupported: !!rows.length, adapterName: 'TTD', count: rows.length });
     return;
   }
   if (!rows.length || filling) {

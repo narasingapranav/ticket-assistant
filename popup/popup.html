@@ -61,6 +61,7 @@
     </details><input id="search" type="search" placeholder="Search services" aria-label="Search services">
 <section id="services"></section><p id="noResults" hidden>No matching services.</p></main>
 <main id="settings" hidden><h2>Settings</h2>
+<details><summary>Queue alerts</summary><label><input type="checkbox" id="queueAlerts"> Notify me at 30, 10 and 5 seconds and when booking opens after waiting.</label><p>Uses the timer shown by TTD. Alerts can be delayed. Keep your booking tab open.</p></details>
 <details id="lockBox"><summary id="security">Photo ID lock</summary>
       <p>Encrypt only ID numbers on this device. There is no password recovery. Unlock lasts until this popup closes. Already filled fields, clipboard history and active page helpers remain until cleared.</p>
       <input type="password" id="password" autocomplete="off" placeholder="Master password">
@@ -76,8 +77,8 @@
         <span>DOM writes <strong id="domWritesTime">--</strong></span>
         <span>Completed <strong id="completedTime">--</strong></span>
       </div><p id="speed" class="hint"></p></details>
-    <details><summary>What’s new in 0.5.4</summary>
-      Save a family of four or adjust the size. Select the family before Instant fill. Save the country in your shared contact to enable dependent proof fields. Chrome may briefly show a debugging banner while selecting a dropdown. Unpacked copies need manual updates.
+    <details><summary>What’s new in 0.6.0</summary>
+      Follow the TTD countdown in the popup or toolbar. Turn on Queue alerts in Settings. Save the country in your shared contact to enable dependent proof fields. Chrome may briefly show a debugging banner while selecting a dropdown. Unpacked copies need manual updates.
       <div id="pending"></div>
     </details>
     </main><div id="profileForm" class="overlay hidden">

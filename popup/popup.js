@@ -421,6 +421,19 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   }
 
+  function renderQueue(tabId,state) {
+    const n = state.seconds;
+    const timer = Number.isInteger(n) ? Math.floor(n/60)+':'+String(n%60).padStart(2,'0') : 'waiting';
+    statusText.textContent = 'TTD queue · ' + timer;
+    setTimeout(async () => {
+      try {
+        const next = await chrome.tabs.sendMessage(tabId,{action:'checkPage'});
+        if (next?.queued) renderQueue(tabId,next);
+        else statusText.textContent = next?.isSupported ? 'TTD · '+next.count+' pilgrim rows' : 'Check the TTD booking tab.';
+      } catch { statusText.textContent = 'Reopen TicketAssist after navigation.'; }
+    },1000);
+  }
+
   // Check initial status on open
   try {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
@@ -430,11 +443,12 @@ document.addEventListener('DOMContentLoaded', async () => {
         (res.load > 3500 ? 'Pause large downloads and close unused tabs.' : 'Full navigation time, excluding later service changes.');
       if (res?.serviceLoad) byId('speed').textContent = 'Service navigation to first paint ~' +
         (res.serviceLoad / 1000).toFixed(2) + ' s. ' + byId('speed').textContent;
+      if (res?.queued) return renderQueue(tab.id,res);
       if (res && res.isSupported) {
         statusText.classList.add("ready");
         statusText.textContent = `TTD · ${res.count} pilgrim row${res.count === 1 ? "" : "s"}`;
       } else {
-        statusText.textContent = res?.queued ? "In the TTD queue. Wait for pilgrim details." : "Open a TTD booking form";
+        statusText.textContent = "Open a TTD booking form";
       }
     }
   } catch (e) {

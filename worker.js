@@ -1,4 +1,4 @@
-importScripts('services.js','dropdown-worker.js');
+importScripts('services.js','dropdown-worker.js','timer-worker.js');
 
 async function notify(title, message) {
   await chrome.notifications.create({ type:'basic', iconUrl:'icons/icon128.png', title, message });

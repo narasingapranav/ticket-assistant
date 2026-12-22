@@ -1,4 +1,8 @@
-# TicketAssist 0.5.4
+# TicketAssist 0.6.0 · experimental booking timer
+
+The toolbar badge rounds up to minutes and shows seconds in the final minute. Open the popup for the portal countdown. Q means the queue is visible without a readable clock. Enable Queue alerts under Settings for Chrome notifications at 30, 10 and 5 seconds and when the same booking route shows a calendar or pilgrim details. The extension uses visible English queue wording and a minutes:seconds timer. Notifications depend on the OS, browser throttling and the portal layout. Test with a normal release before merging.
+
+This feature does not shorten a queue or reserve tickets. No background requests, personal data, URLs or queue history are saved by the timer. Run node tests/booking-timer.cjs for the simulated countdown and worker checks. The standalone preview illustrates the stable version.
 
 Unofficial local Chrome extension for entering saved pilgrim details on TTD. No voucher, account with the extension, tracking or remote profile storage.
 

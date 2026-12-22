@@ -32,6 +32,9 @@ function lockDisplay() {
 function bindSettings(refreshProfiles) {
   Services.forEach(([title],i) => byId('serviceChoice').add(new Option(title,i)));
   serviceSettings();
+  const alerts = byId('queueAlerts');
+  chrome.storage.local.get('queueAlerts').then(data=>{ alerts.checked = !!data.queueAlerts; });
+  alerts.onchange = () => chrome.storage.local.set({queueAlerts:alerts.checked});
   chrome.storage.onChanged?.addListener(changes => { if (changes.notices) serviceSettings(); });
   byId('reminders').onchange = async e => {
     await chrome.storage.local.set({reminders:e.target.checked});
