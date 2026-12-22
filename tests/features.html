@@ -19,11 +19,8 @@ const check=(v,s)=>document.querySelector('pre').textContent+=(v?'PASS ':'FAIL '
 const profile={name:'Test',gender:'Male',age:'34',address:'First',address2:'Second'};
 document.querySelector('#start').onclick=()=>FieldHelp.show([profile],TTDAdapter.scan(),true);
 (async()=>{
-  const n=readNotice('Special Entry Darshan (Rs.300) tickets for March-2027 will be available for booking w.e.f. 24.12.2026, 10:00 AM.');
-  check(n[0]===5 && n[1]===Date.parse('2026-12-24T04:30Z'),'IST notice');
   check(Services.length===26 && serviceUrl(21).includes("more-services") && serviceCard(5)?.textContent===Services[5][0],'Service matching');
-  check(!readNotice('Special Entry Darshan (Rs.300) tickets cancelled'),'Reject unrelated notices');
-  check(releaseSchedule({},Date.parse('2026-12-20')).filter(e=>e.label==='TTD notice').length===11,'Published openings and monthly rollover');
+  check(openings({}).filter(Boolean).length===12,'Monthly release calendar');
   const row=TTDAdapter.scan()[0];
   check(row.address && row.address2 && !row.subscriptionCost,'Sapthagiri fields');
   check(FieldHelp.show([profile],[row],true)===5,'Five helpers');

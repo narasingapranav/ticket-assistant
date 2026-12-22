@@ -1,7 +1,7 @@
 const byId = id => document.getElementById(id);
 
 async function serviceSettings() {
-  const data = await chrome.storage.local.get(['manual','notices','monthly','reminders','pendingVersion']);
+  const data = await chrome.storage.local.get(['monthly','reminders','pendingVersion']);
   byId('reminders').checked = !!data.reminders;
   byId('pending').textContent = data.pendingVersion ? 'Update waiting for TTD tabs to close.' : '';
   const entries=releaseSchedule(data);
@@ -14,16 +14,7 @@ async function serviceSettings() {
     link.target = '_blank';
     link.rel = 'noopener';
     const when = document.createElement('small');
-    const {time,label}=entries[i];
-    if(time&&label==='Monthly estimate'){
-      const [day,clock]=monthlyRule(data,i);
-      const suffix=day>=11&&day<=13?'th':({1:'st',2:'nd',3:'rd'}[day%10]||'th');
-      const [hour,minutes]=clock.split(':').map(Number);
-      const timeText=(hour%12||12)+(minutes?':'+String(minutes).padStart(2,'0'):'')+(hour<12?' AM':' PM');
-      when.textContent=(data.monthly?.[i===20?2:i]?'Custom · ':'Usually ')+day+suffix+' of each month · '+timeText+' IST';
-    }else{
-      when.textContent=time?ist(time)+' · '+label:'Check TTD for availability';
-    }
+    when.textContent=entries[i].label;
     link.append(when);
     byId('services').append(link);
   });
@@ -59,17 +50,16 @@ function bindSettings(refreshProfiles) {
     await chrome.storage.local.set({monthly});
     await displayRule();
     await serviceSettings();
-    byId('notice').textContent=reset?'Default estimate restored.':'Monthly estimate saved. TTD dates and one-time overrides take priority.';
+    byId('notice').textContent=reset?'Default schedule restored.':'Monthly schedule saved.';
   }
   byId('saveMonth').onclick=()=>changeRule(false);
   byId('resetMonth').onclick=()=>changeRule(true);
-  byId('serviceChoice').onchange=()=>{byId('opening').value='';displayRule();};
+  byId('serviceChoice').onchange=displayRule;
   displayRule();
   bindBackup(refreshProfiles);
   const alerts = byId('queueAlerts');
   chrome.storage.local.get('queueAlerts').then(data=>{ alerts.checked = !!data.queueAlerts; });
   alerts.onchange = () => chrome.storage.local.set({queueAlerts:alerts.checked});
-  chrome.storage.onChanged?.addListener(changes => { if (changes.notices) serviceSettings(); });
   byId('reminders').onchange = async e => {
     await chrome.storage.local.set({reminders:e.target.checked});
     byId('notice').textContent = e.target.checked ? 'Reminders on. Keep Chrome running.' : 'Reminders off.';
@@ -78,21 +68,6 @@ function bindSettings(refreshProfiles) {
     const ok = await chrome.runtime.sendMessage({action:'testReminder'}).catch(() => false);
     byId('notice').textContent = ok ? 'Sent. If hidden, check system notification settings.' : 'Check Chrome notification permissions.';
   };
-  async function changeTime(clear) {
-    const {manual = {}} = await chrome.storage.local.get('manual');
-    const i = byId('serviceChoice').value;
-    const time = Date.parse(byId('opening').value + '+05:30');
-    if (clear) delete manual[i];
-    else if (time > Date.now()) manual[i] = time;
-    else { byId('notice').textContent = 'Enter a future time in India.'; return; }
-    await chrome.storage.local.set({manual});
-    byId('opening').value = '';
-    byId('notice').textContent = clear ? 'One-time override removed.' : 'Saved ' + ist(time);
-    await serviceSettings();
-  }
-  byId('clearTime').onclick = () => changeTime(true);
-  byId('setTime').onclick = () => changeTime(false);
-
   lockDisplay();
   async function changeLock(remove) {
     const message = byId('lockStatus');
@@ -145,7 +120,7 @@ function showCountdown(entries){
       .map(n=>String(n).padStart(2,'0')).join(':');
     byId('nextService').textContent=serviceTitle(index);
     byId('timeLeft').textContent=(seconds>=86400?Math.floor(seconds/86400)+'d ':'')+clock;
-    byId('nextDate').textContent=ist(time)+' · '+entries[index].label;
+    byId('nextDate').textContent=entries[index].label;
   }
   countdownTimer=setInterval(tick,1000);
   tick();

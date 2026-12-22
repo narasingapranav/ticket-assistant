@@ -105,7 +105,6 @@ chrome.tabs = {query:async()=>[{id:1}], sendMessage:async (id,m)=>{
   await serviceSettings();
   const cards=[...el('services').children];
   const single=cards.every(card=>card.querySelectorAll('small').length===1);
-  result.textContent+=single&&cards[3].textContent.includes('TTD notice')&&!cards[3].textContent.includes('each month')&&
-    cards[10].textContent.includes('23rd of each month')&&cards[0].textContent.includes('Manual')?' PASS single schedule':' FAIL single schedule';
+  result.textContent+=single&&cards[3].textContent.includes('23rd of every month')&&cards[10].textContent.includes('23rd of every month')&&cards[0].textContent.includes('19th of every month')?' PASS single schedule':' FAIL single schedule';
 })();
 </script>

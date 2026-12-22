@@ -8,28 +8,18 @@ function serviceCard(index) {
 
 async function dashboardTools() {
   const target = /^#ticketassist-(\d+)$/.exec(location.hash)?.[1];
+  if(!target || !Services[target])return;
   const original = location.href;
   if (![dashboardUrl,directoryUrl].includes(location.origin + location.pathname)) return;
   for (let attempt = 0; attempt < 40 && location.href === original; attempt++) {
     await new Promise(resolve => setTimeout(resolve, 350));
     if (location.href !== original) return;
 
-    const entries = Array.from(document.querySelectorAll('main p'), p => readNotice(p.textContent.trim()))
-      .filter(pair => pair && pair[1] > Date.now());
-    if (entries.length) {
-      const {notices = {}} = await chrome.storage.local.get('notices');
-      const updated = { ...notices };
-      for (const [id,time] of entries.sort((a,b)=>b[1]-a[1])) updated[id] = time;
-      if (JSON.stringify(notices) !== JSON.stringify(updated)) await chrome.storage.local.set({notices:updated});
-    }
-    if (target && Services[target] && location.href === original) {
-      const card = serviceCard(target);
-      if (!card) continue;
-      history.replaceState(history.state, '', location.pathname + location.search);
-      card.click();
-      return;
-    }
-    if (entries.length) return;
+    const card = serviceCard(target);
+    if (!card) continue;
+    history.replaceState(history.state, '', location.pathname + location.search);
+    card.click();
+    return;
   }
 }
 let serviceLoad = 0;

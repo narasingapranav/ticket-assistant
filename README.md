@@ -16,7 +16,7 @@ Unofficial local Chrome extension for entering saved pilgrim details on TTD. No 
 
 In Settings, use Encrypted backup to download a password-protected file of saved profiles and families. Unlock first if needed. Restore with the same backup password. Import adds missing profiles without overwriting existing ones. Duplicate Aadhaar conflicts stop the import. Invitations, keys and reminders are excluded. Keep your backup file and password safe before removing the extension or clearing browser storage.
 
-Under Services, the countdown, service cards and reminder alarms use one schedule in IST. A future one-time override takes priority, then a recognized dashboard notice or bundled release, then the monthly estimate. Visit the TTD dashboard to refresh recognized notices. Monthly estimates are based on [TTD’s January 2027 schedule](https://news.tirumala.org/january-darshan-and-seva-online-quota-release-schedule/) and the March 2027 release. Dates may change. Always verify with TTD.
+Under Services, the countdown, service cards and reminder alarms use one schedule in IST. All scheduled releases repeat monthly. Earlier one-time dates and cached notices are ignored. Verify any changes on TTD.
 
 Under Opening reminders, choose a service to set a monthly day and time. Use default restores its usual estimate or leaves it unscheduled if none is known. Months without the specified day are skipped. The SRIVANI estimate refers to darshan tickets only. Both Srivari virtual shortcuts share a monthly rule. Reminders reschedule automatically after opening. Run node tests/schedule.cjs for calendar checks.
 
@@ -47,7 +47,7 @@ A saved Indian mobile can include +91, spaces, hyphens or a leading zero. For Sa
 
 ## Reminders and timing
 
-Search the Services tab for a booking link. Expand the Opening reminders section to set times. Find Photo ID lock and Page timing in Settings. Enable reminders to request Chrome notifications 30, 15 and 5 minutes before an upcoming release. Keep Chrome running. Device sleep, browser throttling and system settings can delay or suppress alerts. Test delivery from the popup. Published times are tentative. The bundled schedule uses the TTD dashboard of 20 December 2026. Visiting the official dashboard refreshes recognized upcoming notices without a background fetch. Unrecognized notices, postponements and cancellations need manual verification. Set a future time in IST or reset the override. The timer shows browser document load and an approximate first paint after supported service transitions. It cannot affect queue position.
+Search the Services tab for a booking link. Expand the Opening reminders section to set times. Find Photo ID lock and Page timing in Settings. Enable reminders to request Chrome notifications 30, 15 and 5 minutes before an upcoming release. Keep Chrome running. Device sleep, browser throttling and system settings can delay or suppress alerts. Test delivery from the popup. Set the monthly day and time in IST or restore the default. The timer shows browser document load and an approximate first paint after supported service transitions. It cannot affect queue position.
 
 ## Privacy and updates
 

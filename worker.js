@@ -5,7 +5,7 @@ async function notify(title, message) {
 }
 
 async function schedule() {
-  const data = await chrome.storage.local.get(['manual','notices','monthly','reminders']);
+  const data = await chrome.storage.local.get(['monthly','reminders']);
   const wanted = new Map();
   const times=openings(data);
   if (data.reminders) times.forEach((time, i) => {
@@ -28,16 +28,16 @@ function refresh() { return pending = pending.then(schedule).catch(console.error
 chrome.runtime.onStartup.addListener(refresh);
 chrome.runtime.onInstalled.addListener(refresh);
 chrome.storage.onChanged.addListener((changes, area) => {
-  if (area === 'local' && ['manual','notices','monthly','reminders'].some(key => changes[key])) refresh();
+  if (area === 'local' && ['monthly','reminders'].some(key => changes[key])) refresh();
 });
 chrome.alarms.onAlarm.addListener(async alarm => {
   if (!alarm.name.startsWith('ttd:')) return;
   if(alarm.name.startsWith('ttd:refresh:'))return refresh();
   const [,i,time] = alarm.name.split(':');
-  const data = await chrome.storage.local.get(['manual','notices','monthly','reminders']);
+  const data = await chrome.storage.local.get(['monthly','reminders']);
   const entry=releaseSchedule(data)[i];
   if (data.reminders && entry?.time === +time && Date.now() - alarm.scheduledTime < 120000)
-    await notify(serviceTitle(i), entry.label+' · ' + ist(+time) + '. Confirm on TTD.');
+    await notify(serviceTitle(i), entry.label+' · Confirm on TTD.');
 });
 chrome.runtime.onMessage.addListener((message, sender, respond) => {
   if (message.action !== 'testReminder') return;
