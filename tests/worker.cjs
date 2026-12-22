@@ -18,6 +18,8 @@ const context=vm.createContext({chrome,console,importScripts(){}});
 for(const file of ['services.js','worker.js'])vm.runInContext(fs.readFileSync(file,'utf8'),context);
 (async()=>{
  await context.schedule();
+ assert([...alarms.keys()].some(name=>name.startsWith('ttd:refresh:')));
+ assert(![...alarms.keys()].some(name=>name.startsWith('ttd:20:')));
  const group=[...alarms.values()].filter(a=>a.name.startsWith('ttd:0:'));
  assert.deepEqual(group.map(a=>(data.manual[0]-a.scheduledTime)/60000),[30,15,5]);
  await context.schedule();

@@ -1,21 +1,32 @@
 const byId = id => document.getElementById(id);
 
 async function serviceSettings() {
-  const data = await chrome.storage.local.get(['manual','notices','reminders','pendingVersion']);
+  const data = await chrome.storage.local.get(['manual','notices','monthly','reminders','pendingVersion']);
   byId('reminders').checked = !!data.reminders;
   byId('pending').textContent = data.pendingVersion ? 'Update waiting for TTD tabs to close.' : '';
-  showCountdown(data);
-  const times = openings(data);
+  const entries=releaseSchedule(data);
+  showCountdown(entries);
   byId('services').replaceChildren();
   Services.forEach(([title],i) => {
     const link = document.createElement('a');
-    link.textContent = title;
+    link.textContent = serviceTitle(i);
     link.href = serviceUrl(i);
     link.target = '_blank';
     link.rel = 'noopener';
     const when = document.createElement('small');
-    when.textContent = times[i] ? ist(times[i]) + (data.manual?.[i] ? ' · manual' : ' · tentative') : 'Check TTD for availability';
+    const {time,label}=entries[i];
+    when.textContent = time ? ist(time)+(label==='Monthly estimate'?' · estimated':' · '+label) : 'Check TTD for availability';
     link.append(when);
+    const rule=monthlyRule(data,i);
+    if(rule){
+      const pattern=document.createElement('small');
+      const [day,clock]=rule;
+      const suffix=day>=11&&day<=13?'th':({1:'st',2:'nd',3:'rd'}[day%10]||'th');
+      const [hour,minutes]=clock.split(':').map(Number);
+      const timeText=(hour%12||12)+(minutes?':'+String(minutes).padStart(2,'0'):'')+(hour<12?' AM':' PM');
+      pattern.textContent=(data.monthly?.[i===20?2:i]?'Custom · ':'Usually ')+day+suffix+' of each month · '+timeText+' IST';
+      link.append(pattern);
+    }
     byId('services').append(link);
   });
   byId('search').oninput();
@@ -31,8 +42,31 @@ function lockDisplay() {
 }
 
 function bindSettings(refreshProfiles) {
-  Services.forEach(([title],i) => byId('serviceChoice').add(new Option(title,i)));
+  Services.forEach(([title],i) => byId('serviceChoice').add(new Option(serviceTitle(i),i)));
   serviceSettings();
+  const serviceIndex=()=>Number(byId('serviceChoice').value);
+  async function displayRule(){
+    const data=await chrome.storage.local.get(['monthly']);
+    const rule=monthlyRule(data,serviceIndex());
+    byId('monthDay').value=rule?.[0]||'';
+    byId('monthTime').value=rule?.[1]||'';
+  }
+  async function changeRule(reset){
+    const i=serviceIndex()===20?2:serviceIndex();
+    const day=byId('monthDay'), clock=byId('monthTime');
+    if(!reset&&(!day.reportValidity()||!clock.reportValidity()))return;
+    const {monthly={}}=await chrome.storage.local.get(['monthly']);
+    if(reset)delete monthly[i];
+    else monthly[i]=[day.valueAsNumber,clock.value];
+    await chrome.storage.local.set({monthly});
+    await displayRule();
+    await serviceSettings();
+    byId('notice').textContent=reset?'Default estimate restored.':'Monthly estimate saved. TTD dates and one-time overrides take priority.';
+  }
+  byId('saveMonth').onclick=()=>changeRule(false);
+  byId('resetMonth').onclick=()=>changeRule(true);
+  byId('serviceChoice').onchange=()=>{byId('opening').value='';displayRule();};
+  displayRule();
   bindBackup(refreshProfiles);
   const alerts = byId('queueAlerts');
   chrome.storage.local.get('queueAlerts').then(data=>{ alerts.checked = !!data.queueAlerts; });
@@ -55,7 +89,7 @@ function bindSettings(refreshProfiles) {
     else { byId('notice').textContent = 'Enter a future time in India.'; return; }
     await chrome.storage.local.set({manual});
     byId('opening').value = '';
-    byId('notice').textContent = clear ? 'Restored published time.' : 'Saved ' + ist(time);
+    byId('notice').textContent = clear ? 'One-time override removed.' : 'Saved ' + ist(time);
     await serviceSettings();
   }
   byId('clearTime').onclick = () => changeTime(true);
@@ -99,23 +133,24 @@ function bindSettings(refreshProfiles) {
   byId('disableLock').onclick = () => changeLock(true);
 }
 let countdownTimer;
-function showCountdown(data){
+function showCountdown(entries){
   clearInterval(countdownTimer);
+  const times=entries.map(e=>e.time);
   function tick(){
-    const times=openings(data);
     const time=Math.min(...times.filter(Boolean));
     byId('countdown').hidden=!Number.isFinite(time);
     if(!Number.isFinite(time))return;
+    if(time<=Date.now()){clearInterval(countdownTimer);serviceSettings();return;}
     const index=times.indexOf(time);
     const seconds=Math.max(0,Math.ceil((time-Date.now())/1000));
     const clock=[Math.floor(seconds/3600)%24,Math.floor(seconds/60)%60,seconds%60]
       .map(n=>String(n).padStart(2,'0')).join(':');
-    byId('nextService').textContent=Services[index][0];
+    byId('nextService').textContent=serviceTitle(index);
     byId('timeLeft').textContent=(seconds>=86400?Math.floor(seconds/86400)+'d ':'')+clock;
-    byId('nextDate').textContent=ist(time)+(data.manual?.[index]?' · manual':' · tentative');
+    byId('nextDate').textContent=ist(time)+' · '+entries[index].label;
   }
-  tick();
   countdownTimer=setInterval(tick,1000);
+  tick();
 }
 function bindBackup(refresh){
   const status=byId('backupStatus'), password=byId('backupPassword'), repeat=byId('backupRepeat');

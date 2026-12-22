@@ -16,7 +16,9 @@ Unofficial local Chrome extension for entering saved pilgrim details on TTD. No 
 
 In Settings, use Encrypted backup to download a password-protected file of saved profiles and families. Unlock first if needed. Restore with the same backup password. Import adds missing profiles without overwriting existing ones. Duplicate Aadhaar conflicts stop the import. Invitations, keys and reminders are excluded. Keep your backup file and password safe before removing the extension or clearing browser storage.
 
-Under Services, the nearest scheduled opening counts down in the popup. Verify times with TTD.
+Under Services, the countdown, service cards and reminder alarms use one schedule in IST. A future one-time override takes priority, then a recognized dashboard notice or bundled release, then the monthly estimate. Visit the TTD dashboard to refresh recognized notices. Monthly estimates are based on [TTD’s January 2027 schedule](https://news.tirumala.org/january-darshan-and-seva-online-quota-release-schedule/) and the March 2027 release. Dates may change. Always verify with TTD.
+
+Under Opening reminders, choose a service to set a monthly day and time. Use default restores its usual estimate or leaves it unscheduled if none is known. Months without the specified day are skipped. The SRIVANI estimate refers to darshan tickets only. Both Srivari virtual shortcuts share a monthly rule. Reminders reschedule automatically after opening. Run node tests/schedule.cjs for calendar checks.
 
 ## Installation
 

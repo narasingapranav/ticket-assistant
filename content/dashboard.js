@@ -19,7 +19,7 @@ async function dashboardTools() {
     if (entries.length) {
       const {notices = {}} = await chrome.storage.local.get('notices');
       const updated = { ...notices };
-      for (const [id,time] of entries) updated[id] = time;
+      for (const [id,time] of entries.sort((a,b)=>b[1]-a[1])) updated[id] = time;
       if (JSON.stringify(notices) !== JSON.stringify(updated)) await chrome.storage.local.set({notices:updated});
     }
     if (target && Services[target] && location.href === original) {

@@ -91,5 +91,14 @@ chrome.tabs = {query:async()=>[{id:1}], sendMessage:async (id,m)=>{
   data.manual={0:Date.now()+120000};
   await serviceSettings();
   result.textContent+=el('timeLeft').textContent?' PASS countdown':' FAIL countdown';
+  el('serviceChoice').value='3';
+  await el('serviceChoice').onchange();
+  await pause();
+  result.textContent+=el('monthDay').value==='23'&&el('monthTime').value==='10:00'?' PASS monthly default':' FAIL monthly default';
+  el('monthDay').value='26';
+  await el('saveMonth').onclick();
+  result.textContent+=data.monthly[3][0]===26?' PASS recurring override':' FAIL recurring override';
+  await el('resetMonth').onclick();
+  result.textContent+=el('monthDay').value==='23'?' PASS reset':' FAIL reset';
 })();
 </script>

@@ -74,13 +74,20 @@
 <h2>TTD services</h2>
 <section id="countdown" hidden><small>Next scheduled opening · Verify with TTD</small><strong id="nextService"></strong><div id="timeLeft"></div><small id="nextDate"></small></section>
 <details><summary>Opening reminders</summary>
-<p>Opening times are tentative. Visit the <a href="https://ttdevasthanams.ap.gov.in/home/dashboard" target="_blank">TTD dashboard</a> for fresh notices. Verify times before booking.</p>
+<p>Monthly estimates repeat in IST. TTD notices take priority over estimates. Visit the <a href="https://ttdevasthanams.ap.gov.in/home/dashboard" target="_blank">TTD dashboard</a> for fresh notices. Verify times before booking.</p>
       <label><input type="checkbox" id="reminders"> Notify me 30, 15 and 5 minutes before</label>
       <button class="text-btn" id="testReminder">Send a test reminder</button>
       <div id="notice" role="status"></div>
       
-      <label>Set a published time in IST<select id="serviceChoice"></select></label>
+      <label>Choose a service<select id="serviceChoice"></select></label>
+      <label>One-time override · IST</label>
       <input aria-label="Opening time in India" type="datetime-local" id="opening"><button class="text-btn" id="setTime">Save</button><button class="text-btn" id="clearTime">Reset</button>
+      <fieldset id="monthlyRule"><legend>Monthly estimate · IST</legend>
+        <label>Day of month <input type="number" id="monthDay" min="1" max="31" required placeholder="23"></label>
+        <label>Time <input id="monthTime" type="time" required></label>
+        <button class="text-btn" id="saveMonth">Save monthly</button><button class="text-btn" id="resetMonth">Use default</button>
+        <small>Dates absent from a month are skipped. Both Srivari virtual seva shortcuts share one estimate.</small>
+      </fieldset>
     </details><input id="search" type="search" placeholder="Search services" aria-label="Search services">
 <section id="services"></section><p id="noResults" hidden>No matching services.</p></main>
 <main id="settings" hidden><h2>Settings</h2>

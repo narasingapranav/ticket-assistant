@@ -23,7 +23,7 @@ document.querySelector('#start').onclick=()=>FieldHelp.show([profile],TTDAdapter
   check(n[0]===5 && n[1]===Date.parse('2026-12-24T04:30Z'),'IST notice');
   check(Services.length===26 && serviceUrl(21).includes("more-services") && serviceCard(5)?.textContent===Services[5][0],'Service matching');
   check(!readNotice('Special Entry Darshan (Rs.300) tickets cancelled'),'Reject unrelated notices');
-  check(openings({},Date.parse('2026-12-20')).filter(Boolean).length===10,'Ten shortcuts with published times');
+  check(releaseSchedule({},Date.parse('2026-12-20')).filter(e=>e.label==='TTD notice').length===11,'Published openings and monthly rollover');
   const row=TTDAdapter.scan()[0];
   check(row.address && row.address2 && !row.subscriptionCost,'Sapthagiri fields');
   check(FieldHelp.show([profile],[row],true)===5,'Five helpers');

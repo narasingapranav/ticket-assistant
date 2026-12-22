@@ -160,3 +160,7 @@ h4 {margin:6px 0 0;color:var(--wine);font-size:16px}
 #countdown strong {display:block;margin-top:6px}
 #timeLeft {color:#ffddab;font-size:23px;font-variant-numeric:tabular-nums;margin:5px 0}
 #backups input {max-width:100%;box-sizing:border-box}
+
+#monthlyRule {margin:10px 0 0;padding:10px;border:1px solid var(--line);border-radius:10px;min-width:0}
+#monthlyRule label {display:block;margin:5px 0}
+#monthlyRule input {width:100%;min-width:0}
