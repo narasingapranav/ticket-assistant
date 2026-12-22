@@ -175,7 +175,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     const selection = await chrome.storage.local.get(['selectedProfileIds','selfId','families']);
     families = (selection.families || []).filter(f=>f.ids.every(id=>currentProfiles.some(p=>p.id===id)));
     familyPick.replaceChildren(new Option('Select family…',''));
-    for (const f of families) familyPick.add(new Option(f.name+' ('+f.ids.length+')',f.id));
+    for (const family of families) {
+      const first = currentProfiles.find(p => p.id === family.ids[0]);
+      const label = first?.name?.trim() || family.name;
+      familyPick.add(new Option(label + ' (' + family.ids.length + ')', family.id));
+    }
     familyPick.hidden = !families.length;
     familyPick.value = families.find(f=>selection.selfId===f.ids[0] &&
       JSON.stringify(selection.selectedProfileIds)===JSON.stringify(f.ids))?.id || '';
