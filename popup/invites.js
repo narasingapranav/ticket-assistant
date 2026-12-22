@@ -1,5 +1,15 @@
 const bindInvites = (() => {
-function validateFamily(data,withIds=false) {
+const indiaToday=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Kolkata'});
+function birthAge(dob,today=indiaToday()){
+  const invalid=()=>{ throw Error('Enter a valid date of birth for each pilgrim.'); };
+  if(typeof dob!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(dob)||dob>today)invalid();
+  const date=new Date(dob+'T00:00:00Z');
+  if(!Number.isFinite(date.getTime())||date.toISOString().slice(0,10)!==dob)invalid();
+  const age=Number(today.slice(0,4))-Number(dob.slice(0,4))-(today.slice(5)<dob.slice(5));
+  if(age>125)invalid();
+  return String(age);
+}
+function validateFamily(data,withIds=false,requireDob=false) {
   if (!Array.isArray(data?.members) || !data.members.length || data.members.length > 8 ||
       typeof data.mobile !== 'string' || !/^(?:[0-9]{10})?$/.test(data.mobile)) throw Error('Check the mobile number and group size.');
   const contact={mobile:data.mobile};
@@ -11,7 +21,8 @@ function validateFamily(data,withIds=false) {
   if(contact.email&&!/^[^\s@]+@[^\s@]+$/.test(contact.email))throw Error('Check the email address.');
   if(contact.pincode&&!/^\d{6}$/.test(contact.pincode))throw Error('Enter a six-digit PIN code.');
   const ids=new Set();
-  return data.members.map(({name,age,gender,idNumber})=>{
+  return data.members.map(({name,age,dob,gender,idNumber})=>{
+    if(requireDob||dob!==undefined)age=birthAge(dob);
     if (typeof name !== 'string' || !/^[\p{L}][\p{L}\p{M} .’'-]{0,79}$/u.test(name.trim()) ||
         typeof age !== 'string' || !/^(0|[1-9]\d{0,2})$/.test(age) || Number(age)>125 ||
         !['Male','Female','Transgender','Other'].includes(gender)) throw Error('Check names, ages and genders. Use letters for names.');
@@ -20,7 +31,7 @@ function validateFamily(data,withIds=false) {
       if(ids.has(idNumber))throw Error('Two pilgrims have the same Aadhaar number.');
       ids.add(idNumber);
     }
-    return {name:name.trim(),age,gender,...contact,...(withIds?{idNumber}:{})};
+    return {name:name.trim(),age,...(dob!==undefined?{dob}:{}),gender,...contact,...(withIds?{idNumber}:{})};
   });
 }
 const pack = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes))).replaceAll('+','-').replaceAll('/','_').replaceAll('=','');
@@ -39,11 +50,11 @@ async function createInvite(){
   const keys=await crypto.subtle.generateKey({...rsa,modulusLength:2048,publicExponent:new Uint8Array([1,0,1])},true,['encrypt','decrypt']);
   const secret=()=>pack(crypto.getRandomValues(new Uint8Array(32)));
   const token=secret(), reader=secret();
-  const link=origin+'/#'+token+'.'+pack(await crypto.subtle.exportKey('spki',keys.publicKey))+'.v2';
+  const link=origin+'/#'+token+'.'+pack(await crypto.subtle.exportKey('spki',keys.publicKey))+'.v3';
   const privateKey=await crypto.subtle.exportKey('jwk',keys.privateKey);
   const expires=Number(await api('create',{token,reader}));
   if(!Number.isSafeInteger(expires)||expires<=Date.now())throw Error('Could not create link.');
-  return {token,reader,link,privateKey,expires,version:2};
+  return {token,reader,link,privateKey,expires,version:3};
 }
 async function decryptReply(box,invite){
   const [wrapped,iv,ciphertext]=box.split('.').map(unpack);
@@ -51,7 +62,7 @@ async function decryptReply(box,invite){
   const raw=await crypto.subtle.decrypt(rsa,key,wrapped);
   const aes=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);
   const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv},aes,ciphertext);
-  return validateFamily(JSON.parse(new TextDecoder().decode(plain)),invite.version===2);
+  return validateFamily(JSON.parse(new TextDecoder().decode(plain)),invite.version>=2,invite.version===3);
 }
 return async function bindInvites(refresh){
   const $=name=>document.getElementById('invite'+name);
@@ -67,7 +78,7 @@ return async function bindInvites(refresh){
     $('Link').value=invite?.link||'';
     const first=reply?.[0];
     $('Names').textContent=reply?[
-      ...reply.map(p=>[p.name,p.age,p.gender,p.idNumber?'•••• '+p.idNumber.slice(-4):''].filter(Boolean).join(' · ')),
+      ...reply.map(p=>[p.name,p.dob?p.dob.split('-').reverse().join('/')+' (age '+p.age+')':p.age,p.gender,p.idNumber?'•••• '+p.idNumber.slice(-4):''].filter(Boolean).join(' · ')),
       ...[first.mobile,first.email,first.address,first.address2,first.city,first.state,first.country,first.pincode].filter(Boolean)
     ].join('\n'):'';
     $('Privacy').hidden=!first?.idNumber||ProfileStorage.enabled;
@@ -103,7 +114,7 @@ return async function bindInvites(refresh){
   on('Check',async()=>{
     say('Checking…');
     const box=await api('read',invite);
-    if(!box)return say((invite.version===2?'Waiting for a reply. ':'Older link without Aadhaar. Revoke and recreate to include it. ')+'Expires '+new Date(invite.expires).toLocaleString());
+    if(!box)return say((invite.version>=2?'Waiting for a reply. ':'Older link without Aadhaar. Revoke and recreate to include it. ')+'Expires '+new Date(invite.expires).toLocaleString());
     reply=await decryptReply(box,invite);
     display();say('Review before saving. Each person will be added as a new pilgrim.');
   });
@@ -124,7 +135,7 @@ return async function bindInvites(refresh){
     const ids=added.map(p=>p.id);
     await store.set({profiles:[...profiles,...added],families:[...families,{id:crypto.randomUUID(),name,ids}],
       selectedProfileIds:ids,selfId:ids[0],familyInvite:null});
-    await finish(invite.version===2?'Family saved with shared contact details.':'Family saved. Add Aadhaar locally for each pilgrim.');
+    await finish(invite.version>=2?'Family saved with shared contact details.':'Family saved. Add Aadhaar locally for each pilgrim.');
     await refresh();
   });
   display();
