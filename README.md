@@ -1,5 +1,11 @@
 # TicketAssist 0.6.0 · experimental booking timer
 
+## Family invitations
+
+Under Pilgrims, open Request family details and create a link. Copy the entire link privately to one trusted person. Anyone with it can submit once for 1–8 people. Use the same browser profile and extension installation to check the reply within 24 hours. Opening the popup checks automatically while a link is pending. Review and save to create new pilgrims and select the new family. Add ID numbers locally. Revoking discards a pending reply.
+
+The public TicketAssist Family site receives encrypted replies and invitation metadata. The form encrypts with AES-GCM and wraps the key with the public RSA-OAEP key in the URL fragment. The private key and read token stay in local extension storage. Clearing extension storage loses access. Expired replies become inaccessible, and physical cleanup of expired ciphertext is opportunistic. The service is separate from TTD.
+
 The toolbar badge rounds up to minutes and shows seconds in the final minute. Open the popup for the portal countdown. Q means the queue is visible without a readable clock. Enable Queue alerts under Settings for Chrome notifications at 30, 10 and 5 seconds and when the same booking route shows a calendar or pilgrim details. The extension uses visible English queue wording and a minutes:seconds timer. Notifications depend on the OS, browser throttling and the portal layout. Test with a normal release before merging.
 
 This feature does not shorten a queue or reserve tickets. No background requests, personal data, URLs or queue history are saved by the timer. Run node tests/booking-timer.cjs for the simulated countdown and worker checks. The standalone preview illustrates the stable version.

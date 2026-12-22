@@ -245,6 +245,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   await loadProfiles();
 
   bindSettings(loadProfiles);
+  bindInvites(loadProfiles);
 
   const proofType = byId('pidType');
   const number = byId('pidNumber');
