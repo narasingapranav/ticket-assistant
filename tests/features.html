@@ -26,6 +26,15 @@ document.querySelector('#start').onclick=()=>FieldHelp.show([profile],TTDAdapter
   check(FieldHelp.show([profile],[row],true)===5,'Five helpers');
   document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
   check(!document.documentElement.querySelector(':scope > div'),'Escape cleanup');
+  const field=document.createElement('input');
+  row.age[0].after(field);
+  for(const label of ['Gothram','Enter Gotra','Gotram','Gothra']){
+    field.placeholder=label;
+    const detected=TTDAdapter.scan()[0].gothram;
+    field.value='';
+    check(detected&&await AutofillEngine.write(detected,'gothram','Example')&&field.value==='Example',label);
+  }
+  field.remove();
   row.age[0].oninput=e=>{ if(!e.isTrusted && e.data?.length!==1) e.target.value=''; };
   check(await AutofillEngine.write(row.age,'age','34'),'Numeric input via browser edit or digit events');
   row.age[0].value='';

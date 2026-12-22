@@ -144,7 +144,7 @@ const ProfileStorage = (() => {
     for(const f of families){
       const members=f.ids.map(id=>ids.get(id)).filter(Boolean);
       if(!members.length)continue;
-      merged.push({name:f.name,id:crypto.randomUUID(),ids:members});
+      merged.push({name:f.name,gothram:typeof f.gothram==='string'?f.gothram.trim().slice(0,80):'',id:crypto.randomUUID(),ids:members});
     }
     const saved=await stored();
     requireUnlocked();

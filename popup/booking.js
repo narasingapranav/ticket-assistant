@@ -47,10 +47,12 @@ async function prepare(keepOpening=false){
     el('family').value=groups.some(g=>g.id===old)?old:'';
     const group=groups.find(g=>g.id===el('family').value);
     const ids=group?.ids||data.selectedProfileIds||profiles.slice(0,1).map(p=>p.id);
+    const family=group||groups.find(g=>g.ids[0]===data.selfId&&JSON.stringify(g.ids)===JSON.stringify(ids));
     const contact=find(group?ids[0]:data.selfId)||find(ids[0]);
     const now=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Kolkata'});
     selection=ids.map(find).filter(Boolean).map(profile=>{
       const p={...profile};
+      if(family?.gothram)p.gothram=family.gothram;
       if(p.dob)p.age=String(+now.slice(0,4)-Number(p.dob.slice(0,4))-(now.slice(5)<p.dob.slice(5)));
       if(!p.idType||/^a+dh?a+r(?:\s*card)?$/i.test(p.idType)){
         p.idType='Aadhaar';p.idNumber=String(p.idNumber||'').replace(/[\s-]/g,'');

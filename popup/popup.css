@@ -134,7 +134,8 @@ h4 {margin:6px 0 0;color:var(--wine);font-size:16px}
 #family input:not([type=checkbox]) {margin-top:4px}
 #members label {padding:6px 12px;overflow-wrap:anywhere}
 #members input {margin-right:10px}
-#families {margin-bottom:8px}
+#families {width:100%;margin-bottom:6px}
+.family-row {margin-bottom:8px}
 .empty button+button {margin-top:0}
 
 #invites {margin:8px 0 12px;padding:10px 12px;border:1px solid #e4d5cf;border-radius:12px;background:white}
@@ -145,7 +146,7 @@ h4 {margin:6px 0 0;color:var(--wine);font-size:16px}
 #invites [hidden] {display:none!important}
 
 .family-row,.member-row {display:flex;align-items:center;gap:6px}
-.family-row select,.member-row label {flex:1;min-width:0}
+.family-row button,.member-row label {flex:1;min-width:0}
 .family-row button {white-space:nowrap}
 #familySearch,#invitePick,#backupFile {width:100%;margin:4px 0 8px}
 #invites input[type=checkbox] {width:auto}

@@ -9,6 +9,7 @@ const TTDAdapter = (() => {
     idNumber: ['idNumber', 'idNo', 'proofNumber', 'proofNo', 'idProofNumber', 'idProofNo',
       'photoIdNumber', 'photoIdNo', 'photoIdProofNumber', 'photoIdProofNo'],
     mobile: ['mobile', 'mobileNumber', 'mobileNo', 'phone', 'phoneNumber', 'contactNumber'],
+    gothram: ['gothram','gotram','gothra','gotra','familyGothram','familyGotram','gothramName','gotramName'],
     email: ['email', 'emailId', 'emailAddress'],
     address: ['address'], address2: ['secondaddressline'],
     city: ['city', 'town', 'cityTown'],

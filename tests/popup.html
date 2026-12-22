@@ -66,6 +66,7 @@ chrome.tabs = {query:async()=>[{id:1}], sendMessage:async (id,m)=>{
   el('familyBtn').click();
   const pause = () => new Promise(resolve=>setTimeout(resolve,100));
   if (el('familySize').value!=='4') throw Error('Default size');
+  el('familyGothram').value='  Example  ';
   const members = el('members').querySelectorAll('input');
   for (const checkbox of members) if (!checkbox.checked) checkbox.click();
   for (const name of ['Third','Fourth']) {
@@ -82,6 +83,7 @@ chrome.tabs = {query:async()=>[{id:1}], sendMessage:async (id,m)=>{
   result.textContent += group?.ids.length===4 && data.selectedProfileIds.length===4 &&
     data.selfId===group.ids[0] && data.profiles.length===4 ? ' PASS family' : ' FAIL family';
   el('editFamily').click();
+  result.textContent+=group.gothram==='Example'&&el('familyGothram').value==='Example'&&data.profiles.every(p=>!p.gothram)&&[...el('copies').querySelectorAll('button')].filter(b=>b.textContent==='Gothram').length===4?' PASS family Gothram':' FAIL family Gothram';
   el('members').querySelectorAll('.member-row')[1].querySelector('button').click();
   el('members').querySelectorAll('input')[3].click();
   el('familySave').click();
@@ -91,6 +93,21 @@ chrome.tabs = {query:async()=>[{id:1}], sendMessage:async (id,m)=>{
   el('familySearch').oninput();
   result.textContent+=el('families').options.length===2?' PASS search':' FAIL search';
   result.textContent+=el('checks').textContent.includes('gender')?' PASS readiness':' FAIL readiness';
+  const before=JSON.stringify(data.profiles);
+  const other={...group,id:'other'};
+  data.families.push(other);
+  const originalConfirm=window.confirm;
+  window.confirm=()=>false;
+  await el('deleteFamily').onclick();
+  result.textContent+=data.families.length===2?' PASS cancel delete':' FAIL cancel delete';
+  window.confirm=()=>true;
+  await el('deleteFamily').onclick();
+  result.textContent+=data.families.length===1&&data.families[0].id==='other'&&el('deleteFamily').disabled&&JSON.stringify(data.profiles)===before?' PASS delete only selected family':' FAIL delete only selected family';
+  el('families').value='other';
+  await el('families').onchange();
+  await el('deleteFamily').onclick();
+  window.confirm=originalConfirm;
+  result.textContent+=!data.families.length&&el('familyTools').hidden&&JSON.stringify(data.profiles)===before?' PASS delete last family':' FAIL delete last family';
   data.manual={0:Date.now()+120000};
   await serviceSettings();
   result.textContent+=el('timeLeft').textContent?' PASS countdown':' FAIL countdown';

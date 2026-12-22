@@ -61,7 +61,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (self && selected.length) {
       for (const k of ['mobile','email','address','address2','city','state','country','pincode']) selected[0][k] = self[k] || selected[0][k] || '';
     }
-    if (byId('families').value && selected.length) {
+    const family=families.find(f=>f.id===familyPick.value);
+    if (family && selected.length) {
+      if(family.gothram)for(const p of selected)p.gothram=family.gothram;
       for(const p of selected.slice(1))for(const field of ['mobile','email','address','address2','city','state','country','pincode'])p[field]=selected[0][field]||'';
     }
     for (const p of selected) {
@@ -114,7 +116,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       for (const [key, value] of Object.entries(profile)) {
         if (!value || key === 'id') continue;
         const button = document.createElement('button');
-        const label = ({ idNumber: 'ID number', idType: 'ID type', dob: 'Birth date' })[key] || key;
+        const label = ({ idNumber: 'ID number', idType: 'ID type', dob: 'Birth date', gothram: 'Gothram' })[key] || key;
         button.textContent = label;
         button.onclick = async () => {
           try {
@@ -187,13 +189,33 @@ document.addEventListener('DOMContentLoaded', async () => {
   function startFamily(group){
     editingFamily=group?.ids?group:null;
     byId('familyHeading').textContent=editingFamily?'Edit family':'Add family';
-    byId('familySize').value='4';
+    byId('familySize').value=editingFamily?.ids.length||4;
+    byId('familyGothram').value=editingFamily?.gothram||'';
     renderMembers(editingFamily?.ids||selectedProfiles().slice(0,4).map(p=>p.id));
     navigate('family');
     byId('familySize').focus();
   }
   byId('familySize').oninput=countMembers;
   byId('familyBtn').onclick=()=>startFamily();
+  function disableFamilyActions(disabled){
+    byId('editFamily').disabled=disabled;
+    byId('deleteFamily').disabled=disabled;
+  }
+  byId('deleteFamily').onclick=async()=>{
+    const group=families.find(f=>f.id===familyPick.value);
+    if(!group)return;
+    const label=familyPick.selectedOptions[0].text;
+    if(!confirm('Delete family “'+label+'”? All pilgrims will stay saved. Other families will be unchanged.'))return;
+    disableFamilyActions(true);
+    try{
+      const {families:saved=[]}=await chrome.storage.local.get(['families']);
+      await chrome.storage.local.set({families:saved.filter(f=>f.id!==group.id)});
+      await loadProfiles();
+    }catch{
+      disableFamilyActions(!familyPick.value);
+      alert('Could not refresh saved families. Reopen TicketAssist to check.');
+    }
+  };
   byId('editFamily').onclick=()=>startFamily(families.find(f=>f.id===familyPick.value));
   byId('familyCancel').onclick=()=>navigate('pilgrims');
   byId('addMember').onclick=()=>{
@@ -211,7 +233,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     await loadProfiles();
     navigate('pilgrims');
     familyPick.value=group.id;
-    byId('editFamily').disabled=false;
+    disableFamilyActions(false);
   }
   function showFamilies(selected){
     const term=byId('familySearch').value.trim().toLowerCase();
@@ -224,18 +246,18 @@ document.addEventListener('DOMContentLoaded', async () => {
     for(const f of matches)familyPick.add(new Option(leadName(f.ids)+' ('+f.ids.length+')',f.id));
     familyPick.value=matches.some(f=>f.id===selected)?selected:'';
     byId('familyTools').hidden=familyPick.hidden=!families.length;
-    byId('editFamily').disabled=!familyPick.value;
+    disableFamilyActions(!familyPick.value);
   }
   byId('familySearch').oninput=()=>showFamilies(familyPick.value);
   familyPick.onchange=async()=>{
     const group=families.find(f=>f.id===familyPick.value);
-    byId('editFamily').disabled=!group;
+    disableFamilyActions(!group);
     if(group)await useFamily(group,false);
   };
   byId('familySave').onclick=async()=>{
     const ids=memberIds();
     byId('familySave').disabled=true;
-    try{await useFamily({id:editingFamily?.id||crypto.randomUUID(),name:leadName(ids),ids},true);}
+    try{await useFamily({id:editingFamily?.id||crypto.randomUUID(),name:leadName(ids),ids,gothram:byId('familyGothram').value.trim()},true);}
     catch{byId('familyCount').textContent='Could not save family. Check local storage.';}
     finally{countMembers();}
   };
@@ -253,7 +275,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     currentProfiles.forEach(p => self.add(new Option(p.name,p.id)));
     self.value = currentProfiles.some(p => p.id === selection.selfId) ? selection.selfId : '';
     self.onchange = async () => {
-      familyPick.value = ''; byId('editFamily').disabled=true;
+      familyPick.value = ''; disableFamilyActions(true);
       renderCopies();
       await chrome.storage.local.set({selfId:self.value});
     };
@@ -282,7 +304,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         ? selectedProfileIds.includes(p.id)
         : i === 0;
       chk.addEventListener('change', async () => {
-        familyPick.value = ''; byId('editFamily').disabled=true;
+        familyPick.value = ''; disableFamilyActions(true);
         const selected = Array.from(document.querySelectorAll('.profile-checkbox:checked'))
           .map(checkbox => checkbox.value);
         renderCopies();

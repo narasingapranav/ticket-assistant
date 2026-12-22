@@ -6,7 +6,7 @@ const event={addListener(){}};
 const profiles=['One','Two'].map((name,i)=>({id:String(i),name,age:'32',gender:'Female',mobile:'0000000000',idType:'Aadhaar',idNumber:["200000000009","200000000013","200000000021","200000000032"][i]}));
 let state={visible:true,path:'/home/dashboard',login:'Check sign-in on TTD',count:0};
 const chrome={
- storage:{onChanged:event,local:{get:async()=>({families:[{id:'family',ids:['1','0']}],selectedProfileIds:['0','1']})}},
+ storage:{onChanged:event,local:{get:async()=>({families:[{id:'family',gothram:'Example',ids:['1','0']}],selectedProfileIds:['0','1']})}},
  windows:{create:async()=>({tabs:[{id:12}]}),update:async()=>{}},
  notifications:{create:async n=>alerts.push(n.message)},
  tabs:{onRemoved:event,get:async()=>({url:'https://ttdevasthanams.ap.gov.in'+state.path}),update:async()=>({windowId:4}),
@@ -40,6 +40,7 @@ const settle=()=>new Promise(done=>setImmediate(done));
  for(const allow of [false,true]){
    state={visible:true,path:'/home/dashboard',login:'Check sign-in on TTD',count:0};
    element('family').value='family';await element('family').onchange();
+   assert(run("selection.every(p=>p.gothram==='Example')"));
    element('auto').checked=allow;
    await element('start').onclick();await settle();
    await element('open').onclick();

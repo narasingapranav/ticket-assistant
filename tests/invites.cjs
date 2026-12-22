@@ -27,7 +27,7 @@ const {createInvite,decryptReply,api,validateFamily,birthAge}=globalThis.helpers
  const invite=await createInvite();
  assert(invite.link.endsWith('.v3'));
  const pub=await crypto.subtle.importKey('spki',Buffer.from(invite.link.split('#')[1].split('.')[1],'base64url'),{name:'RSA-OAEP',hash:'SHA-256'},false,['encrypt']);
- const data={members:['Test One','Test Two','Test Three','Test Four'].map((name,i)=>({name,idNumber:["200000000009","200000000013","200000000021","200000000032"][i],dob:['2000-02-29','1982-12-31','1998-01-01','2012-07-15'][i],gender:i%2?'Male':'Female'})),mobile:'0000000000',email:'family@example.com',address:'Example road',address2:'Test lane',city:'Test City',state:'Test State',country:'India',pincode:'000000'};
+ const data={members:['Test One','Test Two','Test Three','Test Four'].map((name,i)=>({name,idNumber:["200000000009","200000000013","200000000021","200000000032"][i],dob:['2000-02-29','1982-12-31','1998-01-01','2012-07-15'][i],gender:i%2?'Male':'Female'})),mobile:'0000000000',gothram:'Example',email:'family@example.com',address:'Example road',address2:'Test lane',city:'Test City',state:'Test State',country:'India',pincode:'000000'};
  const aes=await crypto.subtle.generateKey({name:'AES-GCM',length:256},true,['encrypt']);
  const iv=crypto.getRandomValues(new Uint8Array(12));
  const wrapped=await crypto.subtle.encrypt({name:'RSA-OAEP'},pub,await crypto.subtle.exportKey('raw',aes));
@@ -63,9 +63,11 @@ const {createInvite,decryptReply,api,validateFamily,birthAge}=globalThis.helpers
  for(const [i,p] of profiles.slice(1).entries()){
    assert.equal(p.idNumber,data.members[i].idNumber);
    assert.equal(p.dob,data.members[i].dob);
-   for(const field of Object.keys(data).filter(k=>k!=='members'))assert.equal(p[field],data[field]);
+   for(const field of Object.keys(data).filter(k=>k!=='members'&&k!=='gothram'))assert.equal(p[field],data[field]);
  }
  assert.equal(db.profiles.length,5);
+ assert.equal(db.families[0].gothram,'Example');
+ assert(db.profiles.every(p=>!p.gothram));
  assert.equal(db.profiles[0].id,'original');
  assert.equal(db.families[0].ids.length,4);
 

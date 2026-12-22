@@ -13,7 +13,7 @@ function validateFamily(data,withIds=false,requireDob=false) {
   if (!Array.isArray(data?.members) || !data.members.length || data.members.length > 8 ||
       typeof data.mobile !== 'string' || !/^(?:[0-9]{10})?$/.test(data.mobile)) throw Error('Check the mobile number and group size.');
   const contact={mobile:data.mobile};
-  for(const [field,max] of Object.entries({email:128,address:120,address2:120,city:64,state:64,country:64,pincode:6})){
+  for(const [field,max] of Object.entries({gothram:80,email:128,address:120,address2:120,city:64,state:64,country:64,pincode:6})){
     const value=data[field]??(field==='country'?'India':'');
     if(typeof value!=='string'||value.length>max||/[\x00-\x1F]/.test(value))throw Error('Check the shared contact details.');
     contact[field]=value.trim();
@@ -98,7 +98,7 @@ return async function bindInvites(refresh){
     const first=reply?.[0];
     $('Names').textContent=reply?[
       ...reply.map(p=>[p.name,p.dob?p.dob.split('-').reverse().join('/')+' (age '+p.age+')':p.age,p.gender,p.idNumber?'•••• '+p.idNumber.slice(-4):''].filter(Boolean).join(' · ')),
-      ...[first.mobile,first.email,first.address,first.address2,first.city,first.state,first.country,first.pincode].filter(Boolean)
+      ...[first.mobile,first.gothram,first.email,first.address,first.address2,first.city,first.state,first.country,first.pincode].filter(Boolean)
     ].join('\n'):'';
     $('Save').textContent=reply?'Save family · '+first.name:'Save family';
   }
@@ -152,12 +152,12 @@ return async function bindInvites(refresh){
   });
   on('Save',async()=>{
     if(!reply||Date.now()>=invite.expires)return say('Invitation expired or closed.');
-    const added=await ProfileStorage.prepareFamily(reply.map(p=>({...p,idType:'Aadhaar'})));
+    const added=await ProfileStorage.prepareFamily(reply.map(({gothram,...p})=>({...p,idType:'Aadhaar'})));
     const {profiles=[],families=[],familyInvites=[]}=await store.get(['profiles','families','familyInvites']);
     if(!familyInvites.some(i=>i.token===invite.token))return say('Link already closed.');
     const ids=added.map(p=>p.id);
     const old=invite;
-    await store.set({profiles:[...profiles,...added],families:[...families,{id:crypto.randomUUID(),name:reply[0].name,ids}],
+    await store.set({profiles:[...profiles,...added],families:[...families,{id:crypto.randomUUID(),name:reply[0].name,gothram:reply[0].gothram,ids}],
       selectedProfileIds:ids,selfId:ids[0],familyInvites:familyInvites.filter(i=>i.token!==old.token)});
     next('Family saved with shared contact details.');
     api('close',old).catch(()=>say('Saved. Remote reply expires automatically.'));
