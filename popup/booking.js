@@ -104,13 +104,14 @@ async function sample(s){
     const tab=await chrome.tabs.get(s.tab);
     if(session!==s)return;
     if(tab.url&&tab.url!=='about:blank'&&!tab.url.startsWith(portal+'/'))return stop('Left TTD. Monitoring stopped.');
-    const state=await chrome.tabs.sendMessage(s.tab,{action:'bookingState',index:index()});
+    const state=await chrome.tabs.sendMessage(s.tab,{action:'bookingState',index:index(),watchCard:!!s.curtain});
     if(session!==s||s.opening||!state)return;
     el('login').textContent=state.login;
     const wasQueued=s.queued;
     s.queued=state.queued;s.seconds=state.seconds;
     paintClock();
     if(s.queued){
+      if(s.curtain)alertUser('TTD has placed you in the queue. Keep the tab open.');
       s.curtain=false;
       s.candidate=null;
       s.waited=true;
@@ -136,7 +137,10 @@ async function sample(s){
       s.curtain=false;
       s.opened=false;
     }
-    if(state.path!==s.path)s.curtain=false;
+    if(s.curtain&&state.path!==s.path&&state.matches){
+      s.curtain=false;
+      alertUser('TTD opened the selected service. Check your TTD window.');
+    }
     if(s.waited&&state.ready){
       s.waited=false;
       alertUser('The queue has ended. Check the TTD window.');
@@ -236,6 +240,14 @@ el('open').onclick=async()=>{
   }catch{if(session===s){el('open').disabled=false;statusLine('Service card unavailable. Check the TTD window.');}}
   finally{s.opening=false;}
 };
+// Recheck the monitored tab immediately on navigation or a newly rendered card.
+chrome.tabs.onUpdated.addListener((id,change)=>{
+  if(session?.tab===id&&(change.url||change.status==='complete'))sample(session);
+});
+chrome.runtime.onMessage.addListener((msg,sender)=>{
+  if(session?.curtain&&msg.action==='bookingCardVisible'&&msg.index===index()&&
+     sender.id===chrome.runtime.id&&sender.tab?.id===session.tab&&sender.frameId===0)sample(session);
+});
 chrome.tabs.onRemoved.addListener(id=>{if(session?.tab===id)stop('TTD tab closed.');});
 chrome.storage.onChanged.addListener((changes,area)=>{
   if(area!=='local')return;

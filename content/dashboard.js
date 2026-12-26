@@ -3,6 +3,7 @@
 function serviceCard(index) {
   return Array.from(document.querySelectorAll('main [class*="_label"]'))
     .find(el => el.getClientRects().length && el.textContent.trim() === Services[index]?.[0] &&
+      !el.closest(':disabled,[aria-disabled=true],[inert]') && getComputedStyle(el).visibility==='visible' &&
       el.closest('[class*="_iconList"]'));
 }
 

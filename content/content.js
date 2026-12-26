@@ -1,3 +1,18 @@
+let cardWatch;
+function watchCard(index){
+  if(cardWatch?.index===index)return;
+  cardWatch?.stop();
+  const stop=()=>{observer.disconnect();clearTimeout(timeout);cardWatch=null;};
+  const observer=new MutationObserver(()=>{
+    if(location.origin+location.pathname!==serviceUrl(index).split('#')[0])return stop();
+    if(!serviceCard(index))return;
+    stop();
+    chrome.runtime.sendMessage({action:'bookingCardVisible',index}).catch(()=>{});
+  });
+  const timeout=setTimeout(stop,8000);
+  cardWatch={index,stop};
+  observer.observe(document.documentElement,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['hidden','class','style','disabled']});
+}
 function bookingState(index){
   const text=document.body?.innerText||'';
   const queue=BookingTimer.read(text);
@@ -17,7 +32,13 @@ let filling = false;
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   if(request.action==='bookingState'||request.action==='bookingOpen'||request.bookingPath){
     if(location.origin!=='https://ttdevasthanams.ap.gov.in'||window.top!==window)return;
-    if(request.action==='bookingState'){sendResponse(bookingState(request.index));return;}
+    if(request.action==='bookingState'){
+      const state=bookingState(request.index);
+      if(request.watchCard&&!state.queued&&!state.cardReady&&location.origin+state.path===serviceUrl(request.index).split('#')[0])watchCard(request.index);
+      else cardWatch?.stop();
+      sendResponse(state);
+      return;
+    }
     if(request.action==='bookingOpen'){
       const index=request.index;
       const card=Number.isInteger(index)&&Services[index]&&
