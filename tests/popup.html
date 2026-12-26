@@ -142,8 +142,10 @@ chrome.tabs = {query:async()=>[{id:1}], sendMessage:async (id,m)=>{
   el('deleteFamily').click();
   await el('confirmDelete').onclick();
   result.textContent+=list().length===4&&data.families.length===1&&data.families[0].id==='other'&&el('deleteFamily').disabled&&JSON.stringify(data.profiles)===before?' PASS delete only selected family':' FAIL delete only selected family';
+  const reopened=await ProfileStorage.readUndo(structuredClone(data.familyUndo));
+  result.textContent+=reopened.group.id===selectedFamily.id&&!JSON.stringify(data.familyUndo).includes('Example')?' PASS encrypted undo':' FAIL encrypted undo';
   await el('undoFamily').onclick();
-  result.textContent+=data.families.length===2&&JSON.stringify(data.families[0])===JSON.stringify(selectedFamily)?' PASS undo':' FAIL undo';
+  result.textContent+=!data.familyUndo&&data.families.length===2&&JSON.stringify(data.families[0])===JSON.stringify(selectedFamily)?' PASS undo':' FAIL undo';
   for(const id of [selectedFamily.id,'other']){
     el('families').value=id;
     await el('families').onchange();

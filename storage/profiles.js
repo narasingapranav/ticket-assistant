@@ -45,6 +45,12 @@ const ProfileStorage = (() => {
     });
     return deviceKey;
   }
+  async function protectUndo(group,index){
+    return seal(await localKey(),'family-undo-v1',JSON.stringify({group,index}));
+  }
+  async function readUndo(record){
+    return JSON.parse(await open(await localKey(),'family-undo-v1',record));
+  }
   async function protect(profile,secret) {
     const {idNumber,sealedId,...p}=profile;
     if(idNumber)p.sealedId=await seal(secret||await localKey(),p.id,idNumber);
@@ -195,6 +201,6 @@ const ProfileStorage = (() => {
       selectedProfileIds:selected,selfId:selfId===id?selected[0]||'':selfId||''
     });
   }
-  return {uniqueFamilies,loadSelection,backup,restore,getProfiles,prepareFamily,saveProfile,deleteProfile,enable,unlock,disable,
+  return {protectUndo,readUndo,uniqueFamilies,loadSelection,backup,restore,getProfiles,prepareFamily,saveProfile,deleteProfile,enable,unlock,disable,
     lock() { key = null; }, get enabled() { return !!vault; }, get locked() { return !!vault && !key; }};
 })();

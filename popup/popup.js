@@ -248,7 +248,17 @@ document.addEventListener('DOMContentLoaded', async () => {
     byId('deleteFamily').disabled=disabled;
   }
   const dialog=byId('deleteDialog');
-  let pendingDelete,removed;
+  let pendingDelete;
+  let removed=(await chrome.storage.local.get('familyUndo')).familyUndo;
+  if(removed)notice('Last deleted family available to restore.');
+  byId('dismissUndo').onclick=async()=>{
+    if(removed){
+      if(!confirm('Discard the last family undo? Saved pilgrims will stay intact.'))return;
+      await chrome.storage.local.set({familyUndo:null});
+      removed=null;
+    }
+    byId('familyNotice').hidden=true;
+  };
   function notice(message){
     byId('familyMessage').textContent=message;
     byId('familyNotice').hidden=false;
@@ -278,8 +288,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         await loadProfiles();
         return notice('Family changed. Review it before deleting.');
       }
-      await chrome.storage.local.set({families:saved.filter(f=>f.id!==group.id),activeFamilyId:''});
-      removed={group:saved[index],index};
+      const familyUndo=await ProfileStorage.protectUndo(saved[index],index);
+      await chrome.storage.local.set({families:saved.filter(f=>f.id!==group.id),activeFamilyId:'',familyUndo});
+      removed=familyUndo;
       await loadProfiles();
       notice('Family deleted. All pilgrims kept.');
     }catch{
@@ -291,15 +302,20 @@ document.addEventListener('DOMContentLoaded', async () => {
     if(!removed)return;
     byId('undoFamily').disabled=true;
     try{
-      const {families:saved=[],profiles=[]}=await chrome.storage.local.get(['families','profiles']);
-      const {group,index}=removed;
+      const {families:saved=[],profiles=[],familyUndo}=await chrome.storage.local.get(['families','profiles','familyUndo']);
+      if(JSON.stringify(removed)!==JSON.stringify(familyUndo)){
+        removed=familyUndo;
+        return notice('Undo changed in another window. Check your saved families.');
+      }
+      const {group,index}=await ProfileStorage.readUndo(familyUndo);
       if(!group.ids.every(id=>profiles.some(p=>p.id===id))||saved.some(f=>f.id===group.id)||
           ProfileStorage.uniqueFamilies([...saved,group]).length===saved.length){
+        await chrome.storage.local.set({familyUndo:null});
         removed=null;
         return notice('Members or groups changed. Check your saved families.');
       }
       saved.splice(index,0,group);
-      await chrome.storage.local.set({families:saved});
+      await chrome.storage.local.set({families:saved,familyUndo:null});
       removed=null;
       await loadProfiles();
       notice('Family restored.');
