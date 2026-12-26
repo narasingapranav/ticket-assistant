@@ -13,6 +13,16 @@ chrome.tabs = {query:async()=>[{id:1}], sendMessage:async (id,m)=>{
   return {success:false,error:'Test complete'};
 }};
 (async()=>{
+  // Simulate Chrome's first sizing pass before the toolbar bubble expands.
+  const frame=document.createElement('iframe');
+  frame.style.cssText='position:fixed;width:65px;height:170px;visibility:hidden';
+  frame.srcdoc='<link rel="stylesheet" href="../popup/popup.css"><body></body>';
+  const ready=new Promise(resolve=>frame.onload=resolve);
+  document.body.append(frame);
+  await ready;
+  const initial=frame.contentDocument.body.getBoundingClientRect();
+  frame.remove();
+  if(initial.width!==396||initial.height!==590)throw Error('Collapsed toolbar popup');
   const html = await (await fetch('../popup/popup.html')).text();
   const doc = new DOMParser().parseFromString(html,'text/html');
   document.body.append(...doc.body.children);

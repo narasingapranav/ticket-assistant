@@ -1,7 +1,10 @@
 * {box-sizing:border-box}
 [hidden],.hidden {display:none!important}
 :root {--ink:#352336;--muted:#736570;--wine:#812f53;--line:#e7deda;--paper:#fbf8f4;accent-color:var(--wine);scrollbar-width:thin}
-body {margin:0;width:396px;max-width:100vw;height:590px;max-height:100vh;background:var(--paper);color:var(--ink);font:14px/1.45 "Segoe UI",system-ui,sans-serif;display:flex;flex-direction:column}
+/* Chrome measures the action popup in a tiny initial viewport. Give it
+   intrinsic dimensions independent of that first viewport. */
+html {width:396px;height:590px}
+body {margin:0;width:100%;height:100%;background:var(--paper);color:var(--ink);font:14px/1.45 "Segoe UI",system-ui,sans-serif;display:flex;flex-direction:column}
 header {display:grid;grid-template-columns:max-content minmax(0,1fr);overflow:hidden;background:linear-gradient(115deg,#35172f,#762d50);padding:12px 18px;color:#fff7ea;flex:none}
 h1,h2,h3 {font: bold 23px/1.25 Georgia,serif;margin:0;letter-spacing:-.5px}
 h1,header a,button,nav,.contact,.flex-header,.profile-item,.profile-item label,.actions,.status-header,.stats-grid,.form-actions,.right-actions {display:flex;align-items:center;gap:8px}
