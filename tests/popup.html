@@ -120,6 +120,12 @@ chrome.tabs = {query:async()=>[{id:1}], sendMessage:async (id,m)=>{
   el('families').value='';
   await el('families').onchange();
   result.textContent+=list().length===4&&list().filter(item=>item.checked).length===2&&el('familyActions').hidden?' PASS all pilgrims':' FAIL all pilgrims';
+  const findPilgrim=term=>{
+    el('pilgrimSearch').value=term;
+    el('pilgrimSearch').oninput();
+    return list().filter(box=>!box.closest('.profile-item').hidden).length;
+  };
+  result.textContent+=findPilgrim('FoUrTh')===1&&findPilgrim('90000')===1&&findPilgrim('absent')===0&&el('searchCount').textContent.includes('2 selected')&&findPilgrim('')===4?' PASS pilgrim search':' FAIL pilgrim search';
   el('families').value=selectedFamily.id;
   await el('families').onchange();
   el('deleteFamily').click();

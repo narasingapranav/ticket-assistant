@@ -62,7 +62,12 @@
 <div class="actions"><button id="cancelDelete" autofocus>Cancel</button><button id="confirmDelete">Delete family</button></div>
 </dialog>
 <div id="familyNotice" role="status" hidden><span id="familyMessage"></span><button id="undoFamily">Undo</button></div>
-<section><div id="profileList"></div>
+<section>
+<div id="pilgrimFilter" hidden>
+  <input type="search" id="pilgrimSearch" aria-label="Find a pilgrim by name or mobile" placeholder="Find a pilgrim by name or mobile">
+  <small role="status" id="searchCount" hidden></small>
+</div>
+<div id="profileList"></div>
 <label class="contact">Shared contact<select id="self"></select></label></section>
 <details id="readyBox" hidden><summary></summary><div id="checks"></div></details>
 <div class="actions"><button id="fillFormBtn" class="primary-btn"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m14 2-11 12h8l-1 8 11-12h-8z"/></svg>Instant fill</button>

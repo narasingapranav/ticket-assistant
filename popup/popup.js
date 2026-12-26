@@ -340,7 +340,30 @@ document.addEventListener('DOMContentLoaded', async () => {
       JSON.stringify(selection.selectedProfileIds)===JSON.stringify(f.ids))?.id);
     renderProfiles(selection);
   }
+  const pilgrimSearch=byId('pilgrimSearch');
+  function filterPilgrims(){
+    const term=pilgrimSearch.value.trim().toLowerCase();
+    const digits=/^[+()0-9 -]+$/.test(term)?mobileDigits(term):'';
+    let matches=0,hiddenChecked=0;
+    const people=new Map(currentProfiles.map(p=>[p.id,p]));
+    for(const item of byId('profileList').querySelectorAll('.profile-item')){
+      const checkbox=item.querySelector('input');
+      const p=people.get(checkbox.value);
+      item.hidden=!!term&&!p.name.toLowerCase().includes(term)&&!(digits&&mobileDigits(p.mobile).includes(digits));
+      if(!item.hidden)matches++;
+      else if(checkbox.checked)hiddenChecked++;
+    }
+    const status=byId('searchCount');
+    status.hidden=!term;
+    status.textContent=(matches?matches+' found':'No matching pilgrims')+
+      (hiddenChecked?' · '+hiddenChecked+' selected outside results':'');
+    byId('profileList').scrollTop=0;
+  }
+  pilgrimSearch.oninput=filterPilgrims;
   function renderProfiles(selection){
+    pilgrimSearch.value='';
+    byId('pilgrimFilter').hidden=!currentProfiles.length;
+    byId('searchCount').hidden=true;
     const family=families.find(f=>f.id===familyPick.value);
     const visible=family?family.ids.map(id=>currentProfiles.find(p=>p.id===id)).filter(Boolean):currentProfiles;
     const self = byId('self');
@@ -378,6 +401,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       chk.addEventListener('change', async () => {
         const selected = Array.from(document.querySelectorAll('.profile-checkbox:checked'))
           .map(checkbox => checkbox.value);
+        if(pilgrimSearch.value)filterPilgrims();
         renderCopies();
         await chrome.storage.local.set({ selectedProfileIds: selected,activeFamilyId:familyPick.value });
       });

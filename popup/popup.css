@@ -27,6 +27,9 @@ main {padding:16px 18px;overflow:auto;scrollbar-width:thin;scrollbar-color:#d6c3
 small {font:400 12px/1.5 "Segoe UI",system-ui,sans-serif;letter-spacing:0;color:var(--muted)}
 #count {margin-left:4px;vertical-align:middle}
 section,details {background:white;border:1px solid var(--line);border-radius:13px;box-shadow:0 2px 4px #45193405}
+#pilgrimFilter {padding:9px 10px;border-bottom:1px solid var(--line)}
+#pilgrimFilter input {font-size:13px;height:34px}
+#searchCount {margin:5px 2px 0;color:var(--wine)}
 #profileList {max-height:158px;overflow:auto;scrollbar-width:thin}
 .empty {display:grid;justify-items:center}
 .profile-item {padding:0 9px 0 14px;min-height:58px}
