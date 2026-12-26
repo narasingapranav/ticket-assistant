@@ -17,8 +17,8 @@ const TTDAdapter = (() => {
     country: ['country', 'countryName'],
     pincode: ['pincode', 'postalCode', 'zip', 'zipCode']
   };
-  // Check the current SPA route on each fill. Ammavari Temple uses a separate service.
-  const isSpecialEntry = () => /^\/(?:special-entry-darshan|special-entry|sed)(?:\/|$)/i.test(location.pathname);
+  // Check the current SPA route on each fill. SPAT also needs age entry after the dropdowns.
+  const isSpecialEntry = () => /^\/(?:special-entry-darshan|special-entry|sed|spat)(?:\/|$)/i.test(location.pathname);
   const specialAgeLabels = new Set(['ageinyrs','ageyrs','ageasondate','ageasondateofdarshan','ageasondarshandate']);
   const personal = ['name', 'gender', 'dob', 'age', 'idType', 'idNumber'];
   const contacts = Object.keys(aliases).filter(key => !personal.includes(key));
