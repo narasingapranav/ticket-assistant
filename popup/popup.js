@@ -239,6 +239,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     byId('familyGothram').value=editingFamily?.gothram||'';
     renderMembers(editingFamily?.ids||selectedProfiles().slice(0,4).map(p=>p.id));
     navigate('family');
+    byId('family').scrollTop=0;
     byId('familySize').focus();
   }
   byId('familySize').oninput=countMembers;
@@ -338,6 +339,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     await ProfileStorage.saveChanges(values);
     await loadProfiles();
     navigate('pilgrims');
+    byId('pilgrims').scrollTop=0;
     familyPick.value=group.id;
     disableFamilyActions(false);
   }
@@ -355,6 +357,24 @@ document.addEventListener('DOMContentLoaded', async () => {
     byId('familyActions').hidden=!familyPick.value;
     disableFamilyActions(!familyPick.value);
   }
+  const familySearch=byId('familySearch');
+  function toggleSearch(open){
+    familySearch.hidden=!open;
+    byId('findFamily').setAttribute('aria-expanded',String(open));
+    if(open)familySearch.focus();
+    else{
+      familySearch.value='';
+      showFamilies(familyPick.value);
+    }
+  }
+  byId('findFamily').onclick=()=>toggleSearch(familySearch.hidden);
+  familySearch.onkeydown=e=>{
+    if(e.key==='Escape'){
+      e.preventDefault();
+      toggleSearch(false);
+      byId('findFamily').focus();
+    }
+  };
   byId('familySearch').oninput=()=>{
     const previous=familyPick.value;
     showFamilies(previous);
@@ -390,7 +410,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     const selection = await ProfileStorage.loadSelection();
     currentProfiles=ordered(currentProfiles,selection.selectedProfileIds||[]);
     families=(selection.families||[]).map(f=>({...f,ids:f.ids.filter(id=>currentProfiles.some(p=>p.id===id))})).filter(f=>f.ids.length);
-    byId('familySearch').value='';
+    familySearch.value='';
+    familySearch.hidden=true;
+    byId('findFamily').setAttribute('aria-expanded','false');
     showFamilies(selection.activeFamilyId??families.find(f=>selection.selfId===f.ids[0] &&
       JSON.stringify(selection.selectedProfileIds)===JSON.stringify(f.ids))?.id);
     renderProfiles(selection);
@@ -659,6 +681,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         document.querySelector('.stats-grid').hidden = false;
         statusText.classList.toggle('ready', !response.stats.missingCount);
         fieldsFound.textContent = response.stats.found;
+        statusText.closest('section').scrollIntoView({block:'nearest'});
         fieldsFilled.textContent = response.stats.filled;
         fieldsMissing.textContent = response.stats.missingCount;
         fillTime.textContent = response.stats.duration.toFixed(2) + " ms";

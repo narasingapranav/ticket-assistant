@@ -111,6 +111,16 @@ chrome.tabs = {query:async()=>[{id:1}], sendMessage:async (id,m)=>{
   el('familySave').click();
   await pause();
   result.textContent+=data.families.length===1&&data.families[0].ids.length===3&&data.selfId===group.ids[1]?' PASS reorder':' FAIL reorder';
+  el('findFamily').click();
+  result.textContent+=!el('familySearch').hidden&&el('findFamily').getAttribute('aria-expanded')==='true'?' PASS family filter toggle':' FAIL family filter toggle';
+  for(const width of [396,320,290]){
+    document.body.style.width=width+'px';
+    const page=el('pilgrims');
+    page.scrollTop=0;
+    const fits=page.scrollWidth<=page.clientWidth&&el('fillFormBtn').getBoundingClientRect().bottom<=page.getBoundingClientRect().bottom+1;
+    result.textContent+=(fits?' PASS ':' FAIL ')+'layout '+width;
+  }
+  document.body.style.width='';
   el('familySearch').value='90000';
   el('familySearch').oninput();
   result.textContent+=el('families').options.length===2?' PASS search':' FAIL search';

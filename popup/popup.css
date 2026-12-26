@@ -1,8 +1,8 @@
 * {box-sizing:border-box}
 [hidden],.hidden {display:none!important}
 :root {--ink:#352336;--muted:#736570;--wine:#812f53;--line:#e7deda;--paper:#fbf8f4;accent-color:var(--wine);scrollbar-width:thin}
-body {margin:0;width:396px;height:590px;background:var(--paper);color:var(--ink);font:14px/1.45 "Segoe UI",system-ui,sans-serif;display:flex;flex-direction:column}
-header {display:grid;grid-template-columns:max-content minmax(0,1fr);overflow:hidden;background:linear-gradient(115deg,#35172f,#762d50);padding:17px 20px;color:#fff7ea;flex:none}
+body {margin:0;width:396px;max-width:100vw;height:590px;max-height:100vh;background:var(--paper);color:var(--ink);font:14px/1.45 "Segoe UI",system-ui,sans-serif;display:flex;flex-direction:column}
+header {display:grid;grid-template-columns:max-content minmax(0,1fr);overflow:hidden;background:linear-gradient(115deg,#35172f,#762d50);padding:12px 18px;color:#fff7ea;flex:none}
 h1,h2,h3 {font: bold 23px/1.25 Georgia,serif;margin:0;letter-spacing:-.5px}
 h1,header a,button,nav,.contact,.flex-header,.profile-item,.profile-item label,.actions,.status-header,.stats-grid,.form-actions,.right-actions {display:flex;align-items:center;gap:8px}
 h1 {font-size:26px;grid-column:1}
@@ -10,7 +10,7 @@ a {color:var(--wine)}
 header a {grid-column:1;width:fit-content;font-size:13px;color:#ffe2ac;text-decoration:none;margin-top:5px;font-weight:600;gap:4px}
 header a svg {width:15px}
 header a:hover {text-decoration:underline}
-.scene {grid-column:2;grid-row:1/3;align-self:end;justify-self:end;width:calc(100% + 12px);max-width:204px;margin:0 -20px -17px 0;pointer-events:none}
+.scene {grid-column:2;grid-row:1/3;align-self:end;justify-self:end;width:calc(100% + 12px);max-width:204px;margin:0 -18px -12px 0;pointer-events:none}
 button,input,select {font:inherit;color:inherit}
 button,summary {cursor:pointer;font-weight:600}
 button {border:0;background:none;justify-content:center;padding:8px 12px;border-radius:9px;color:var(--wine)}
@@ -18,9 +18,9 @@ button:hover,summary:hover,#services a:hover,.profile-item:hover {background:#fa
 button:disabled {opacity:.55;cursor:default}
 :focus-visible {outline:3px solid #b9712f;outline-offset:1px}
 nav {gap:0;background:white;border-bottom:1px solid var(--line);padding:0 12px}
-nav button {flex:1;color:var(--muted);border-radius:0;padding:13px 0;border-bottom:3px solid transparent}
+nav button {flex:1;min-width:0;color:var(--muted);border-radius:0;padding:11px 0;border-bottom:3px solid transparent}
 nav [aria-pressed=true] {color:var(--wine);border-color:var(--wine)}
-main {padding:16px 18px;overflow:auto;scrollbar-width:thin;scrollbar-color:#d6c3ca transparent}
+main {min-height:0;padding:13px 16px;overflow:auto;scroll-padding:8px 0 74px;scrollbar-width:thin;scrollbar-color:#d6c3ca transparent}
 .flex-header,.contact,.status-header,.form-actions,.stats-grid {justify-content:space-between}
 .flex-header,main>h2 {margin-bottom:12px}
 .text-btn {padding:7px 9px;background:#f4e7eb;font-size:13px;display:inline-flex}
@@ -30,9 +30,28 @@ section,details {background:white;border:1px solid var(--line);border-radius:13p
 #pilgrimFilter {padding:9px 10px;border-bottom:1px solid var(--line)}
 #pilgrimFilter input {font-size:13px;height:34px}
 #searchCount {margin:5px 2px 0;color:var(--wine)}
-#profileList {max-height:158px;overflow:auto;scrollbar-width:thin}
+#profileList {overflow:clip}
+#pilgrims,#family {padding-bottom:0}
+#pilgrims>.actions,#family>.actions {position:sticky;bottom:0;z-index:1;background:var(--paper);margin:10px 0 0;padding:10px 0 12px;border-top:1px solid var(--line);box-shadow:0 -6px 8px var(--paper)}
+#pilgrims>.actions button,#family>.actions button {height:40px}
+#pilgrims .flex-header {gap:5px;margin-bottom:10px}
+#pilgrims .flex-header button {padding:7px;font-size:12px}
+#pilgrims .flex-header h2 {font-size:20px}
+#familyTools {margin-bottom:10px}
+.family-picker {display:grid;grid-template-columns:minmax(0,1fr) 38px;gap:6px}
+#findFamily {background:white;border:1px solid #d8ccd1;padding:0}
+#findFamily[aria-expanded=true] {color:white;background:var(--wine)}
+#familyNotice button {flex:none;padding:6px}
+#familyNotice #dismissUndo {font-size:19px}
+#familyMessage {flex:1}
+#profileList .profile-item label {min-width:0;font-size:14px;line-height:1.35}
+.profile-item span {min-width:0}
+.profile-item small {margin-top:3px}
+#recoveryList {text-overflow:ellipsis}
+#family .member-row label {margin:4px 0;padding:6px 2px}
+#family .member-row input {margin-right:7px}
 .empty {display:grid;justify-items:center}
-.profile-item {padding:0 9px 0 14px;min-height:58px}
+.profile-item {padding:0 9px 0 14px;min-height:54px}
 .profile-item:first-child {border-radius:12px 12px 0 0}
 .profile-item+.profile-item,.contact,#services a+a {border-top:1px solid var(--line)}
 .profile-item:has(:checked) {background:#fff8f6}
@@ -97,7 +116,12 @@ h4 {margin:6px 0 0;color:var(--wine);font-size:16px}
 @media (max-width:360px) {
   header {padding:14px}
   h1 {font-size:23px;gap:5px}
-  h1 svg {width:21px}
+  h1 img {width:27px;height:27px}
+  #pilgrims .flex-header h2 {width:100%;display:flex;align-items:center;justify-content:space-between}
+  #pilgrims .flex-header button {flex:1}
+  .booking-launch span {font-size:11px}
+  .contact select {min-width:0}
+  #familyActions button {gap:3px}
   nav {padding:0 4px}
   nav button {font-size:13px;gap:4px}
   main {padding:12px}
@@ -112,7 +136,10 @@ h4 {margin:6px 0 0;color:var(--wine);font-size:16px}
   #pilgrims details {margin-bottom:0}
   .actions {margin:10px 0}
   .status-section {padding:10px}
-  .scene,nav svg,.actions svg {display:none}
+  .scene,nav svg,.actions svg,.booking-launch span,#deleteFamily svg {display:none}
+  .booking-launch {justify-content:center}
+  nav button {font-size:12px}
+  #pilgrims>.actions button,#family>.actions button {font-size:12px}
   .empty {padding:24px 12px}
   .empty strong {font-size:19px}
   .contact {display:grid;grid-template-columns:1fr}
@@ -141,8 +168,8 @@ h4 {margin:6px 0 0;color:var(--wine);font-size:16px}
 #family input:not([type=checkbox]) {margin-top:4px}
 #members label {padding:6px 12px;overflow-wrap:anywhere}
 #members input {margin-right:10px}
-#families {width:100%;margin-bottom:6px}
-.family-row {margin-bottom:8px}
+#families {width:100%;font-weight:600;text-overflow:ellipsis;color:var(--wine)}
+.family-row {margin-top:6px}
 .empty button+button {margin-top:0}
 
 #invites {margin:8px 0 12px;padding:10px 12px;border:1px solid #e4d5cf;border-radius:12px;background:white}
@@ -154,7 +181,7 @@ h4 {margin:6px 0 0;color:var(--wine);font-size:16px}
 
 .family-row,.member-row {display:flex;align-items:center;gap:6px}
 .family-row button,.member-row label {flex:1;min-width:0}
-.family-row button {white-space:nowrap}
+.family-row button {white-space:nowrap;padding:6px;font-size:12px}
 #familySearch,#invitePick,#backupFile {width:100%;margin:4px 0 8px}
 #invites input[type=checkbox] {width:auto}
 #invites label,#backups label {display:block;margin:8px 0;font-size:13px}
@@ -178,7 +205,7 @@ h4 {margin:6px 0 0;color:var(--wine);font-size:16px}
 #monthlyRule label {display:block;margin:5px 0}
 #monthlyRule input {width:100%;min-width:0}
 
-.booking-launch {display:flex;justify-content:space-between;align-items:center;font-weight:650;background:#482037;color:#fff7ef;text-decoration:none;border-radius:11px;padding:11px 13px;margin-bottom:12px}
+.booking-launch {display:flex;justify-content:space-between;align-items:center;font-weight:650;background:#482037;color:#fff7ef;text-decoration:none;border-radius:11px;padding:8px 12px;margin-bottom:10px}
 .booking-launch span {font-size:12px;color:#ffddab}
 
 #aadhaarCheck {display:block;font-size:12px;color:#186044;margin-top:4px}
