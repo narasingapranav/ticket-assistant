@@ -159,7 +159,12 @@ h4 {margin:6px 0 0;color:var(--wine);font-size:16px}
 #invites input[type=checkbox] {width:auto}
 #invites label,#backups label {display:block;margin:8px 0;font-size:13px}
 #inviteSave {max-width:100%;overflow-wrap:anywhere}
-.member-row {padding-right:6px}
+.member-row {padding:0 6px}
+.grip {font:22px/1 "Segoe UI Symbol",sans-serif;color:var(--muted);cursor:grab;padding:9px 3px;user-select:none}
+.member-row.moving {opacity:.45}
+.member-row[data-drop=before] {box-shadow:inset 0 3px var(--wine)}
+.member-row[data-drop=after] {box-shadow:inset 0 -3px var(--wine)}
+#familyCount {overflow-wrap:anywhere;font-size:13px;color:var(--wine)}
 .member-row button {padding:4px 9px}
 #checks {white-space:pre-line;line-height:1.6;overflow-wrap:anywhere}
 #readyBox summary {color:#86500b}

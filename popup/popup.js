@@ -157,7 +157,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     contactDefaults();
     const count=memberIds().length;
     const size=byId('familySize');
-    byId('familyCount').textContent=count+' of '+(size.value||'—')+' selected';
+    byId('familyCount').textContent=count+' of '+(size.value||'—')+' selected'+(count?' · Lead: '+leadName(memberIds()):'');
     byId('familySave').disabled=!count||!size.validity.valid||count!==size.valueAsNumber;
   }
   function ordered(profiles,ids){
@@ -167,9 +167,44 @@ document.addEventListener('DOMContentLoaded', async () => {
   function renderMembers(ids){
     const list=byId('members');
     list.replaceChildren();
+    let dragging;
+    const clearDrop=()=>list.querySelectorAll('[data-drop]').forEach(el=>delete el.dataset.drop);
+    function endDrag(){
+      clearDrop();
+      dragging?.classList.remove('moving');
+      dragging=null;
+    }
     for(const p of ordered(currentProfiles,ids)){
       const row=document.createElement('div');
       row.className='member-row';
+      const grip=document.createElement('span');
+      grip.className='grip';
+      grip.draggable=true;
+      grip.title='Drag to reorder, or use the arrows';
+      grip.textContent='⠿';
+      grip.ondragstart=event=>{
+        event.dataTransfer.setData('application/x-ticketassist-move','member');
+        event.dataTransfer.effectAllowed='move';
+        dragging=row;
+        row.classList.add('moving');
+      };
+      grip.ondragend=endDrag;
+      row.ondragover=event=>{
+        if(!dragging)return;
+        event.preventDefault();
+        clearDrop();
+        if(dragging===row)return;
+        const rect=row.getBoundingClientRect();
+        row.dataset.drop=event.clientY<rect.top+rect.height/2?'before':'after';
+      };
+      row.ondrop=event=>{
+        if(!dragging||!row.dataset.drop)return;
+        event.preventDefault();
+        list.insertBefore(dragging,row.dataset.drop==='before'?row:row.nextSibling);
+        endDrag();
+        countMembers();
+      };
+      row.append(grip);
       const label=document.createElement('label');
       const box=document.createElement('input');
       box.type='checkbox';box.value=p.id;box.checked=ids.includes(p.id);
@@ -185,7 +220,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         move.onclick=()=>{
           const sibling=up?row.previousElementSibling:row.nextElementSibling;
           if(sibling)list.insertBefore(up?row:sibling,up?sibling:row);
-          contactDefaults();
+          countMembers();
           move.focus();
         };
         row.append(move);

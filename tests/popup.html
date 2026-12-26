@@ -99,6 +99,13 @@ chrome.tabs = {query:async()=>[{id:1}], sendMessage:async (id,m)=>{
   el('editFamily').click();
   result.textContent+=field('email').value==='example@example.com'&&field('pincode').value==='123456'?' PASS reopen contact':' FAIL reopen contact';
   result.textContent+=group.gothram==='Example'&&el('familyGothram').value==='Example'&&data.profiles.every(p=>!p.gothram)&&[...el('copies').querySelectorAll('button')].filter(b=>b.textContent==='Gothram').length===4?' PASS family Gothram':' FAIL family Gothram';
+  const rows=el('members').querySelectorAll('.member-row');
+  const drag=new DataTransfer();
+  rows[1].querySelector('.grip').dispatchEvent(new DragEvent('dragstart',{dataTransfer:drag}));
+  rows[0].dispatchEvent(new DragEvent('dragover',{clientY:Math.floor(rows[0].getBoundingClientRect().top),dataTransfer:drag}));
+  rows[0].dispatchEvent(new DragEvent('drop',{dataTransfer:drag}));
+  result.textContent+=el('members').firstChild===rows[1]?' PASS drag order':' FAIL drag order';
+  rows[1].querySelectorAll('button')[1].click();
   el('members').querySelectorAll('.member-row')[1].querySelector('button').click();
   el('members').querySelectorAll('input')[3].click();
   el('familySave').click();
