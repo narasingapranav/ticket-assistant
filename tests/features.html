@@ -26,6 +26,24 @@ document.querySelector('#start').onclick=()=>FieldHelp.show([profile],TTDAdapter
   check(FieldHelp.show([profile],[row],true)===5,'Five helpers');
   document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
   check(!document.documentElement.querySelector(':scope > div'),'Escape cleanup');
+  const priorRoute=location.href;
+  history.replaceState(null,'','/spat/pilgrim-details');
+  const attach=Element.prototype.attachShadow;
+  let panel;
+  Element.prototype.attachShadow=function(options){return panel=attach.call(this,options)};
+  try {
+    FieldHelp.show([profile],[row],true);
+    const ageButton=[...panel.querySelectorAll('button')].find(b=>b.textContent==='Fill age');
+    check(ageButton && !ageButton.disabled,'SPAT age uses direct entry in Paste mode');
+    row.age[0].value='49';
+    window.dispatchEvent(new Event('scroll'));
+    check(ageButton?.disabled && ageButton.textContent==='Check','SPAT helper preserves manual ages');
+    row.age[0].value='';
+  } finally {
+    Element.prototype.attachShadow=attach;
+    FieldHelp.clear();
+    history.replaceState(null,'',priorRoute);
+  }
   const field=document.createElement('input');
   row.age[0].after(field);
   for(const label of ['Gothram','Enter Gotra','Gotram','Gothra']){
