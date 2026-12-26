@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <linearGradient id="wine" x2=".35" y2="1">
+      <stop stop-color="#9f3156"/><stop offset=".58" stop-color="#681536"/><stop offset="1" stop-color="#380f2a"/>
+    </linearGradient>
+    <linearGradient id="gold" x2="0" y2="1">
+      <stop stop-color="#fff7cd"/><stop offset=".55" stop-color="#ffda82"/><stop offset="1" stop-color="#efa747"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="124" height="124" rx="30" fill="url(#wine)" stroke="url(#gold)" stroke-width="4"/>
+  <path fill="url(#gold)" d="M20 26L40 33L46 71Q47 78 54 82L64 89L74 82Q81 78 82 71L88 33L108 26L98 75Q96 86 85 94L64 111L43 94Q32 86 30 75Z"/>
+  <path fill="#ff793e" d="M64 37C61 46 54 58 55 65Q55 72 64 79Q73 72 73 65C74 58 67 46 64 37Z"/>
+</svg>

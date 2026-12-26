@@ -79,6 +79,37 @@ async function run(html, profiles = [a,b]) {
   proofSelect.onchange=()=>setTimeout(()=>{proofSelect.selectedIndex=0;host.lastElementChild.disabled=false},70);
   stats=await AutofillEngine.fill([a],TTDAdapter);
   check(!host.lastElementChild.value && stats.missingCount>0,'Never write Aadhaar if TTD resets the proof type');
+  const originalPath=location.href;
+  for(const route of ['apd','arjitha-seva','pat-sed','seva-dip']){
+    history.replaceState(null,'','/'+route+'/pilgrim-details');
+    host.innerHTML=row;
+    const edits=[];
+    host.querySelector('[name=age]').oninput=e=>edits.push(e.target.value);
+    stats=await AutofillEngine.fill([a],TTDAdapter);
+    check(!TTDAdapter.isSpecialEntry()&&edits.join(',')==='32'&&!stats.missingCount,route+' retains standard age entry');
+  }
+  for(const route of ['special-entry','special-entry-darshan','sed']){
+    history.replaceState(null,'','/'+route+'/pilgrim-details');
+    check(TTDAdapter.isSpecialEntry(),route+' uses Special Entry handling');
+  }
+  const sed='<section><input name=name><input type=tel placeholder="Enter Age (in yrs)" disabled><select name=gender><option>Choose</option><option>Female</option><option>Male</option></select></section>';
+  host.innerHTML=sed+sed.replace('type=tel','type=number');
+  for(const gender of host.querySelectorAll('select')){
+    gender.onchange=()=>{
+      const age=gender.previousElementSibling.cloneNode();
+      gender.previousElementSibling.replaceWith(age);
+      age.oninput=e=>{if(e.data?.length!==1)age.value='';};
+      age.onblur=()=>{age.onblur=null;setTimeout(()=>age.value='',20);};
+      setTimeout(()=>age.disabled=false,90);
+    };
+  }
+  stats=await AutofillEngine.fill([a,b],TTDAdapter);
+  check(!stats.missingCount&&[...host.querySelectorAll('[placeholder]')].map(el=>el.value).join(',')==='32,43','Two rebuilt age fields, digit entry and delayed reset');
+  const prior=host.querySelector('[placeholder]');
+  prior.value='51';
+  stats=await AutofillEngine.fill([a,b],TTDAdapter);
+  check(prior.value==='51'&&stats.missingFields.includes('P1 age needs review'),'Keep an existing different age for review');
+  history.replaceState(null,"",originalPath);
   host.replaceChildren();
 })().catch(e=>output.textContent+='ERROR '+e);
 </script>

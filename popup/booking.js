@@ -28,7 +28,8 @@ function paintClock(){
       if(threshold)alertUser((queue?'Queue':'Scheduled opening')+' · '+seconds+' seconds remaining');
       session[key]=seconds;
     }
-    if(!session.opened&&remaining===0&&previous>0)alertUser('Scheduled opening reached. Open your service.');
+    if(!queue&&!session.opened&&remaining===0&&previous>0)
+      alertUser(session.curtain?'Scheduled opening reached. Check the TTD holding page.':'Scheduled opening reached. Check TTD.');
   }
   previous=remaining;
 }
@@ -47,7 +48,9 @@ async function prepare(keepOpening=false){
     el('family').value=groups.some(g=>g.id===old)?old:'';
     const group=groups.find(g=>g.id===el('family').value);
     const ids=group?.ids||data.selectedProfileIds||profiles.slice(0,1).map(p=>p.id);
-    const family=group||groups.find(g=>g.ids[0]===data.selfId&&JSON.stringify(g.ids)===JSON.stringify(ids));
+    const family=group||groups.find(g=>data.activeFamilyId===undefined
+      ?g.ids[0]===data.selfId&&JSON.stringify(g.ids)===JSON.stringify(ids)
+      :g.id===data.activeFamilyId&&ids.every(id=>g.ids.includes(id)));
     const contact=find(group?ids[0]:data.selfId)||find(ids[0]);
     const now=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Kolkata'});
     selection=ids.map(find).filter(Boolean).map(profile=>{
@@ -57,7 +60,7 @@ async function prepare(keepOpening=false){
       if(!p.idType||/^a+dh?a+r(?:\s*card)?$/i.test(p.idType)){
         p.idType='Aadhaar';p.idNumber=String(p.idNumber||'').replace(/[\s-]/g,'');
       }
-      if(group||profile.id===ids[0])for(const field of ['mobile','email','address','address2','city','state','country','pincode'])p[field]=contact?.[field]||p[field]||'';
+      if(family||profile.id===ids[0])for(const field of ['mobile','email','address','address2','city','state','country','pincode'])p[field]=contact?.[field]||p[field]||'';
       p.mobile=String(p.mobile||'').replace(/[()\s-]/g,'').replace(/^(?:\+?91|0)(?=\d{10}$)/,'');
       return p;
     });
@@ -107,6 +110,7 @@ async function sample(s){
     s.queued=state.queued;s.seconds=state.seconds;
     paintClock();
     if(s.queued){
+      s.curtain=false;
       s.candidate=null;
       s.waited=true;
       el('open').disabled=true;
@@ -114,6 +118,24 @@ async function sample(s){
       return;
     }
     if(wasQueued)s.queue=null;
+    if(/^\/curtain\/?$/i.test(state.path)){
+      s.curtain=true;
+      s.candidate=null;
+      el('open').disabled=true;
+      statusLine('TTD holding page. Queue entry unconfirmed. Follow TTD instructions. Watching for the service to return.');
+      return;
+    }
+    if(s.curtain&&state.path===s.path){
+      if(!state.cardReady){
+        el('open').disabled=true;
+        statusLine('Waiting for the TTD service card to appear.');
+        return;
+      }
+      alertUser('TTD is showing the service again. Check availability and click Open service when ready.');
+      s.curtain=false;
+      s.opened=false;
+    }
+    if(state.path!==s.path)s.curtain=false;
     if(s.waited&&state.ready){
       s.waited=false;
       alertUser('The queue has ended. Check the TTD window.');
@@ -217,7 +239,7 @@ chrome.tabs.onRemoved.addListener(id=>{if(session?.tab===id)stop('TTD tab closed
 chrome.storage.onChanged.addListener((changes,area)=>{
   if(area!=='local')return;
   if(session&&(changes.vault||changes.profiles||changes.families))stop('Saved details changed. Restart to use them.');
-  else if(!session&&['monthly','families','profiles','vault','selfId','selectedProfileIds'].some(k=>changes[k]))prepare();
+  else if(!session&&['monthly','families','profiles','vault','selfId','selectedProfileIds','activeFamilyId'].some(k=>changes[k]))prepare();
 });
 setInterval(()=>{paintClock();if(session)sample(session);},1000);
 prepare();

@@ -55,7 +55,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   function selectedProfiles() {
-    const selected = currentProfiles.filter((p, i) => document.querySelectorAll('.profile-checkbox')[i]?.checked)
+    const checked = new Set([...document.querySelectorAll('.profile-checkbox:checked')].map(el=>el.value));
+    const selected = currentProfiles.filter(p=>checked.has(p.id))
       .map(p => p.dob ? { ...p, age: ageNow(p.dob) } : {...p});
     const self = currentProfiles.find(p => p.id === byId('self').value);
     if (self && selected.length) {
@@ -201,20 +202,64 @@ document.addEventListener('DOMContentLoaded', async () => {
     byId('editFamily').disabled=disabled;
     byId('deleteFamily').disabled=disabled;
   }
-  byId('deleteFamily').onclick=async()=>{
-    const group=families.find(f=>f.id===familyPick.value);
-    if(!group)return;
-    const label=familyPick.selectedOptions[0].text;
-    if(!confirm('Delete family “'+label+'”? All pilgrims will stay saved. Other families will be unchanged.'))return;
+  const dialog=byId('deleteDialog');
+  let pendingDelete,removed;
+  function notice(message){
+    byId('familyMessage').textContent=message;
+    byId('familyNotice').hidden=false;
+    byId('undoFamily').hidden=!removed;
+  }
+  byId('deleteFamily').onclick=()=>{
+    pendingDelete=families.find(f=>f.id===familyPick.value);
+    if(!pendingDelete)return;
+    byId('deleteLabel').textContent=familyPick.selectedOptions[0].text;
+    byId('deleteMembers').replaceChildren(...pendingDelete.ids.map(id=>{
+      const item=document.createElement('li');
+      item.textContent=leadName([id]);
+      return item;
+    }));
+    dialog.showModal();
+  };
+  byId('cancelDelete').onclick=()=>dialog.close();
+  byId('confirmDelete').onclick=async()=>{
+    const group=pendingDelete;
+    if(!dialog.open||!group)return;
+    dialog.close();
     disableFamilyActions(true);
     try{
       const {families:saved=[]}=await chrome.storage.local.get(['families']);
-      await chrome.storage.local.set({families:saved.filter(f=>f.id!==group.id)});
+      const index=saved.findIndex(f=>f.id===group.id);
+      if(index<0||JSON.stringify(saved[index].ids)!==JSON.stringify(group.ids)){
+        await loadProfiles();
+        return notice('Family changed. Review it before deleting.');
+      }
+      await chrome.storage.local.set({families:saved.filter(f=>f.id!==group.id),activeFamilyId:''});
+      removed={group:saved[index],index};
       await loadProfiles();
+      notice('Family deleted. All pilgrims kept.');
     }catch{
       disableFamilyActions(!familyPick.value);
-      alert('Could not refresh saved families. Reopen TicketAssist to check.');
+      notice('Check saved families before trying again.');
     }
+  };
+  byId('undoFamily').onclick=async()=>{
+    if(!removed)return;
+    byId('undoFamily').disabled=true;
+    try{
+      const {families:saved=[],profiles=[]}=await chrome.storage.local.get(['families','profiles']);
+      const {group,index}=removed;
+      if(!group.ids.every(id=>profiles.some(p=>p.id===id))||saved.some(f=>f.id===group.id)||
+          ProfileStorage.uniqueFamilies([...saved,group]).length===saved.length){
+        removed=null;
+        return notice('Members or groups changed. Check your saved families.');
+      }
+      saved.splice(index,0,group);
+      await chrome.storage.local.set({families:saved});
+      removed=null;
+      await loadProfiles();
+      notice('Family restored.');
+    }catch{notice('Could not restore family. Try again.');}
+    finally{byId('undoFamily').disabled=false;}
   };
   byId('editFamily').onclick=()=>startFamily(families.find(f=>f.id===familyPick.value));
   byId('familyCancel').onclick=()=>navigate('pilgrims');
@@ -224,7 +269,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   };
   async function useFamily(group,save){
     const ids=group.ids;
-    const values={selectedProfileIds:ids,selfId:ids[0]};
+    const values={activeFamilyId:group.id,selectedProfileIds:ids,selfId:ids[0]};
     if(save){
       const others=families.filter(f=>f.id!==group.id);
       values.families=ProfileStorage.uniqueFamilies([group,...others]);
@@ -242,17 +287,29 @@ document.addEventListener('DOMContentLoaded', async () => {
       const p=currentProfiles.find(p=>p.id===id);
       return p.name.toLowerCase().includes(term)||!!digits&&mobileDigits(p.mobile).includes(digits);
     }));
-    familyPick.replaceChildren(new Option(matches.length?'Select family…':'No matching family',''));
+    familyPick.replaceChildren(new Option(matches.length?'All pilgrims':'No matching family',''));
     for(const f of matches)familyPick.add(new Option(leadName(f.ids)+' ('+f.ids.length+')',f.id));
     familyPick.value=matches.some(f=>f.id===selected)?selected:'';
     byId('familyTools').hidden=familyPick.hidden=!families.length;
+    byId('familyActions').hidden=!familyPick.value;
     disableFamilyActions(!familyPick.value);
   }
-  byId('familySearch').oninput=()=>showFamilies(familyPick.value);
+  byId('familySearch').oninput=()=>{
+    const previous=familyPick.value;
+    showFamilies(previous);
+    if(previous&&!familyPick.value)showAllPilgrims();
+  };
+  function showAllPilgrims(){
+    const selectedProfileIds=[...document.querySelectorAll('.profile-checkbox:checked')].map(el=>el.value);
+    byId('familyActions').hidden=true;
+    renderProfiles({selectedProfileIds,selfId:byId('self').value});
+    return chrome.storage.local.set({activeFamilyId:''});
+  }
   familyPick.onchange=async()=>{
     const group=families.find(f=>f.id===familyPick.value);
     disableFamilyActions(!group);
     if(group)await useFamily(group,false);
+    else await showAllPilgrims();
   };
   byId('familySave').onclick=async()=>{
     const ids=memberIds();
@@ -268,16 +325,20 @@ document.addEventListener('DOMContentLoaded', async () => {
     currentProfiles=ordered(currentProfiles,selection.selectedProfileIds||[]);
     families=(selection.families||[]).map(f=>({...f,ids:f.ids.filter(id=>currentProfiles.some(p=>p.id===id))})).filter(f=>f.ids.length);
     byId('familySearch').value='';
-    showFamilies(families.find(f=>selection.selfId===f.ids[0] &&
+    showFamilies(selection.activeFamilyId??families.find(f=>selection.selfId===f.ids[0] &&
       JSON.stringify(selection.selectedProfileIds)===JSON.stringify(f.ids))?.id);
+    renderProfiles(selection);
+  }
+  function renderProfiles(selection){
+    const family=families.find(f=>f.id===familyPick.value);
+    const visible=family?family.ids.map(id=>currentProfiles.find(p=>p.id===id)).filter(Boolean):currentProfiles;
     const self = byId('self');
     self.replaceChildren(new Option('First selected',''));
-    currentProfiles.forEach(p => self.add(new Option(p.name,p.id)));
-    self.value = currentProfiles.some(p => p.id === selection.selfId) ? selection.selfId : '';
+    visible.forEach(p => self.add(new Option(p.name,p.id)));
+    self.value = visible.some(p => p.id === selection.selfId) ? selection.selfId : '';
     self.onchange = async () => {
-      familyPick.value = ''; disableFamilyActions(true);
       renderCopies();
-      await chrome.storage.local.set({selfId:self.value});
+      await chrome.storage.local.set({selfId:self.value,activeFamilyId:familyPick.value});
     };
     const selectedProfileIds = selection.selectedProfileIds || [];
     const profileList = document.getElementById('profileList');
@@ -291,7 +352,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       return;
     }
 
-    currentProfiles.forEach((p, i) => {
+    visible.forEach((p, i) => {
       const item = document.createElement('div');
       item.className = 'profile-item';
       
@@ -300,15 +361,14 @@ document.addEventListener('DOMContentLoaded', async () => {
       chk.type = 'checkbox';
       chk.value = p.id;
       chk.className = 'profile-checkbox';
-      chk.checked = selectedProfileIds.length > 0
+      chk.checked = Array.isArray(selection.selectedProfileIds)
         ? selectedProfileIds.includes(p.id)
         : i === 0;
       chk.addEventListener('change', async () => {
-        familyPick.value = ''; disableFamilyActions(true);
         const selected = Array.from(document.querySelectorAll('.profile-checkbox:checked'))
           .map(checkbox => checkbox.value);
         renderCopies();
-        await chrome.storage.local.set({ selectedProfileIds: selected });
+        await chrome.storage.local.set({ selectedProfileIds: selected,activeFamilyId:familyPick.value });
       });
       
       lbl.appendChild(chk);

@@ -171,3 +171,14 @@ h4 {margin:6px 0 0;color:var(--wine);font-size:16px}
 
 #aadhaarCheck {display:block;font-size:12px;color:#186044;margin-top:4px}
 #aadhaarCheck.invalid-id,.profile-item small.invalid-id {color:#a3263f;font-weight:650}
+
+#deleteFamily {background:white;border:1px solid #ebcfcd;gap:5px}
+#deleteFamily:hover {background:#fff0ee}
+#deleteDialog {width:min(340px,92%);color:var(--ink);border:0;border-radius:16px;padding:19px;box-shadow:0 12px 36px #24091d38;overflow-wrap:anywhere}
+#deleteDialog::backdrop {background:#29112588}
+#deleteDialog h2 {margin:0 0 12px}
+#deleteMembers {padding-left:19px;max-height:136px;overflow:auto;margin:8px 0}
+#deleteDialog .actions {justify-content:flex-end;margin:15px 0 0}
+#confirmDelete {background:#a23531;color:white;padding:8px 14px;flex:0 1 auto}
+#familyNotice {display:flex;align-items:center;justify-content:space-between;background:#f4e7eb;padding:6px 10px;border-radius:10px;margin:8px 0;font-size:13px}
+#familyMessage {overflow-wrap:anywhere}

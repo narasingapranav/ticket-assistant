@@ -105,7 +105,7 @@ const ProfileStorage = (() => {
     return [...seen.values()];
   }
   async function loadSelection(extra=[]){
-    const data=await chrome.storage.local.get(['families','selectedProfileIds','selfId',...extra]);
+    const data=await chrome.storage.local.get(['families','selectedProfileIds','selfId','activeFamilyId',...extra]);
     const groups=data.families||[];
     data.families=uniqueFamilies(groups,data.selectedProfileIds,data.selfId);
     if(data.families.length!==groups.length)await chrome.storage.local.set({families:data.families});

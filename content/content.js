@@ -6,6 +6,7 @@ function bookingState(index){
   const heading=Array.from(document.querySelectorAll('main h1,main h2,main h3,main [role=heading]'))
     .filter(n=>n.getClientRects().length).map(n=>n.innerText).join('\n');
   return {matches:BookingMode.matchesService(index,location.pathname,heading),login:BookingMode.login(text),queued:queue.queued,seconds:queue.seconds,
+    cardReady:location.origin+location.pathname===serviceUrl(index).split('#')[0]&&!!serviceCard(index),
     visible:document.visibilityState==='visible',details,count:rows.length,
     blank:rows.length>0&&rows.every(row=>row.name?.[0]&&
       !row.name[0].disabled&&!row.name[0].readOnly&&

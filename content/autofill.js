@@ -11,6 +11,8 @@ const AutofillEngine = {
     const start = performance.now();
     const stats = { found: 0, filled: 0, accepted: [], missingFields: [], timing: { domWrites: 0 } };
     const rows = adapter.scan();
+    const specialEntry = adapter.isSpecialEntry?.();
+    const ageChecks = [];
     for (const [i, profile] of profiles.entries()) {
       const issue = message => stats.missingFields.push('P' + (i + 1) + ' ' + message);
       const row = i === 0 ? rows[i] : adapter.scan()[i];
@@ -36,7 +38,9 @@ const AutofillEngine = {
       // Always resolve the proof type before writing a number, even in a reordered row.
       const keys = Object.keys(row).sort((a,b) =>
         (priority[a] ?? (a === 'idNumber' ? 0.5 : 0)) - (priority[b] ?? (b === 'idNumber' ? 0.5 : 0)));
+      // Gender, proof and country changes can replace or enable age controls.
       for (const key of keys) {
+        if (specialEntry && key === 'age') continue;
         const value = key === 'idType' ? profile.idType || 'Aadhaar' : profile[key];
         if (!value) {
           if (['name','age','dob','gender','idType','idNumber','mobile'].includes(key) || row[key][0].required) issue(key + ' not saved');
@@ -77,6 +81,7 @@ const AutofillEngine = {
         if (key === 'idType') proofReady = ok;
         if (ok) {
           stats.filled++;
+          if(specialEntry&&key==='name'&&(row.age||!row.dob))ageChecks.push(i);
           stats.accepted.push({index:i,key});
         }
         else {
@@ -84,6 +89,35 @@ const AutofillEngine = {
           if (key === 'name' && name.value !== value) break;
         }
       }
+    }
+    for (const i of ageChecks) {
+      const profile=profiles[i], age=String(profile.age ?? '');
+      const current=()=>{
+        const row=adapter.scan()[i];
+        if(row?.name[0].value.trim().toLowerCase()!==profile.name.trim().toLowerCase())return;
+        return row.age?.[0];
+      };
+      let el=current();
+      if(!el&&!rows[i]?.age)continue;
+      const issue=reason=>stats.missingFields.push('P'+(i+1)+' age '+reason);
+      if(!/^\d{1,3}$/.test(age)||Number(age)>125){issue('not saved');continue;}
+      for(let n=0;n<8&&(!el||el.disabled||el.readOnly)&&el?.value!==age;n++){
+        await new Promise(resolve=>setTimeout(resolve,40));
+        el=current();
+      }
+      if(!el){issue('unavailable');continue;}
+      stats.found++;
+      const before=performance.now();
+      for(let attempt=0;attempt<2&&el&&!el.value&&!el.disabled&&!el.readOnly;attempt++){
+        await this.write([el],'age',age);
+        await new Promise(resolve=>setTimeout(resolve,65));
+        el=current();
+      }
+      stats.timing.domWrites+=performance.now()-before;
+      if(el?.value===age&&!adapter.hasError?.(el)){
+        stats.filled++;
+        stats.accepted.push({index:i,key:'age'});
+      }else issue('needs review');
     }
     stats.duration = performance.now() - start;
     stats.timing.scan = stats.duration - stats.timing.domWrites;
@@ -161,6 +195,25 @@ const AutofillEngine = {
     const setter = Object.getOwnPropertyDescriptor(el.constructor.prototype, 'value')?.set;
     if (!setter) return false;
     el.focus();
+    if(key==='age' && TTDAdapter.isSpecialEntry() && el.tagName==='INPUT' && /^\d{1,3}$/.test(value)){
+      let prefix='';
+      for(const digit of value){
+        if(!el.isConnected||el.value!==prefix||locked(el)||el.readOnly)return false;
+        const inserted=document.activeElement===el && document.queryCommandSupported?.('insertText') &&
+          document.execCommand('insertText',false,digit);
+        if(!inserted && el.value===prefix){
+          const init={data:digit,inputType:'insertText',bubbles:true};
+          if(!el.dispatchEvent(new InputEvent('beforeinput',{...init,cancelable:true})))break;
+          setter.call(el,prefix+digit);
+          el.dispatchEvent(new InputEvent('input',init));
+        }
+        prefix+=digit;
+      }
+      el.dispatchEvent(new Event('change',{bubbles:true}));
+      el.blur();
+      await new Promise(resolve=>setTimeout(resolve,40));
+      return el.isConnected&&el.value===value&&el.validity.valid;
+    }
     // Prefer the browser editing command so inputs receive a native edit and undo history.
     if (el.matches('input[type=text],input:not([type]),input[type=tel],input[type=email],textarea') &&
         document.activeElement === el && !el.value && document.queryCommandSupported?.('insertText')) {

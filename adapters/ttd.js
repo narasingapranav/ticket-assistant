@@ -17,6 +17,9 @@ const TTDAdapter = (() => {
     country: ['country', 'countryName'],
     pincode: ['pincode', 'postalCode', 'zip', 'zipCode']
   };
+  // Check the current SPA route on each fill. Ammavari Temple uses a separate service.
+  const isSpecialEntry = () => /^\/(?:special-entry-darshan|special-entry|sed)(?:\/|$)/i.test(location.pathname);
+  const specialAgeLabels = new Set(['ageinyrs','ageyrs','ageasondate','ageasondateofdarshan','ageasondarshandate']);
   const personal = ['name', 'gender', 'dob', 'age', 'idType', 'idNumber'];
   const contacts = Object.keys(aliases).filter(key => !personal.includes(key));
   const lookup = new Map(Object.entries(aliases).flatMap(([key, names]) =>
@@ -50,6 +53,7 @@ const TTDAdapter = (() => {
       const token = label.toLowerCase().replace(/[^a-z]/g, '')
         .replace(/^(enter|select|pleaseenter|pleaseselect)/, '')
         .replace(/^(primary|lead|main)?(pilgrims?|devotees?|passengers?|visitors?|applicant|guest|donor|sevak)(details|list|info)?/, '');
+      if (specialAgeLabels.has(token) && isSpecialEntry()) return 'age';
       const key = lookup.get(token);
       if (key) return key;
     }
@@ -120,5 +124,5 @@ const TTDAdapter = (() => {
     }
     return false;
   }
-  return { hasError, name: 'TTD', scan, isFormPresent: () => scan().length > 0 };
+  return { hasError, isSpecialEntry, name: 'TTD', scan, isFormPresent: () => scan().length > 0 };
 })();
