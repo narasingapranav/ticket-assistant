@@ -65,7 +65,8 @@ async function prepare(keepOpening=false){
       return p;
     });
     el('members').textContent=selection.map(p=>p.name).join(' · ');
-    const missing=BookingMode.issues(selection);
+    const missing=BookingMode.issues(selection,ProfileStorage.locked);
+    el('advice').textContent=BookingMode.advice(selection);
     el('lock').hidden=!ProfileStorage.locked;
     el('check').textContent=missing.length?missing.join('\n'):selection.length+' ready · Basic fields complete';
     el('check').className=missing.length?'':'good';

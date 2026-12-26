@@ -54,7 +54,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     return String(value || '').trim().replace(/[()\s-]/g, '').replace(/^(?:\+?91|0)(?=\d{10}$)/, '');
   }
 
-  function selectedProfiles() {
+  function selectedProfiles(forCheck=false) {
     const checked = new Set([...document.querySelectorAll('.profile-checkbox:checked')].map(el=>el.value));
     const selected = currentProfiles.filter(p=>checked.has(p.id))
       .map(p => p.dob ? { ...p, age: ageNow(p.dob) } : {...p});
@@ -69,7 +69,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
     for (const p of selected) {
       p.mobile = mobileDigits(p.mobile);
-      if (p.idType === 'Aadhaar' && !validAadhaar(p.idNumber)) p.idNumber = '';
+      if (!forCheck && p.idType === 'Aadhaar' && !validAadhaar(p.idNumber)) p.idNumber = '';
     }
     return selected;
   }
@@ -77,33 +77,14 @@ document.addEventListener('DOMContentLoaded', async () => {
   function readiness(profiles){
     const box=byId('readyBox');
     box.hidden=!profiles.length;
-    const issues=[];
-    const seen=new Set();
-    if(ProfileStorage.locked)issues.push('Unlock photo IDs in Settings.');
-    for(const p of profiles){
-      const fields=[];
-      if(!p.name?.trim())fields.push('name');
-      if(!p.gender)fields.push('gender');
-      if(!/^\d{1,3}$/.test(p.age)||Number(p.age)>125)fields.push('birth date or age');
-      if(!ProfileStorage.locked){
-        if(!p.idNumber||p.idType==='PAN'&&!/^[A-Z]{5}\d{4}[A-Z]$/i.test(p.idNumber))fields.push(p.idType+' number');
-        if(p.idType==='Aadhaar'&&p.idNumber){
-          if(seen.has(p.idNumber))fields.push('duplicate Aadhaar');
-          seen.add(p.idNumber);
-        }
-      }
-      if(fields.length)issues.push((p.name||'Pilgrim')+' — '+fields.join(', '));
-    }
-    const contact=profiles[0];
-    if(contact&&!/^\d{10}$/.test(contact.mobile))issues.push('Shared contact — enter a 10-digit mobile.');
-    if(contact?.email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact.email))issues.push('Check shared email.');
-    if(contact?.pincode&&!/^\d{6}$/.test(contact.pincode))issues.push('Check shared PIN code.');
+    const issues=BookingMode.issues(profiles,ProfileStorage.locked);
+    const note=BookingMode.advice(profiles);
     box.classList.toggle('good',!issues.length);
-    box.querySelector('summary').textContent=issues.length?'Booking check · '+issues.length+' to review':'Booking check · Basic details complete';
-    byId('checks').textContent=[...issues,'Check any additional requirements on the service page.'].join('\n');
+    box.querySelector('summary').textContent=issues.length?'Booking check · '+issues.length+' to review':note?'Booking check · Basic details complete · 1 note':'Booking check · Basic details complete';
+    byId('checks').textContent=[...issues,note,'Check any additional requirements on the service page.'].filter(Boolean).join('\n');
   }
   function renderCopies() {
-    readiness(selectedProfiles());
+    readiness(selectedProfiles(true));
     const copies = document.getElementById('copies');
     const total = document.querySelectorAll('.profile-checkbox:checked').length;
     byId('count').textContent = currentProfiles.length ? total + ' selected' : '';

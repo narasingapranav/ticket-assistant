@@ -15,22 +15,32 @@ const BookingMode = (() => {
     if(/\b(?:log\s*out|sign out|my profile|my bookings)\b/i.test(text))return 'Signed-in controls visible';
     return 'Check sign-in on TTD';
   }
-  function issues(profiles){
+  function issues(profiles,locked=false){
     const result=[],seen=new Set();
     if(!profiles.length)return ['Select pilgrims in TicketAssist first.'];
+    if(locked)result.push('Unlock photo IDs in Settings.');
     profiles.forEach((p,i)=>{
       const missing=[];
       if(!p.name?.trim())missing.push('name');
-      if(!p.gender)missing.push('gender');
+      if(!['Male','Female','Transgender','Other'].includes(p.gender))missing.push('gender');
       if(!/^\d{1,3}$/.test(p.age)||Number(p.age)>125)missing.push('age');
-      if(!p.idType||!p.idNumber||(p.idType==='Aadhaar'&&!validAadhaar(p.idNumber))||
-        (p.idType==='PAN'&&!/^[A-Z]{5}\d{4}[A-Z]$/i.test(p.idNumber)))missing.push('ID');
-      else if(seen.has(p.idNumber))missing.push('duplicate ID');
-      seen.add(p.idNumber);
+      if(!locked){
+        if(!p.idType||!p.idNumber?.trim())missing.push((p.idType||'ID')+' number');
+        else if(p.idType==='Aadhaar'&&!validAadhaar(p.idNumber))missing.push('invalid Aadhaar checksum');
+        else if(p.idType==='PAN'&&!/^[A-Z]{5}\d{4}[A-Z]$/i.test(p.idNumber))missing.push('invalid PAN');
+        else if(seen.has(p.idNumber))missing.push('duplicate ID');
+        else seen.add(p.idNumber);
+      }
       if(missing.length)result.push('P'+(i+1)+' · '+missing.join(', '));
     });
-    if(!/^\d{10}$/.test(profiles[0].mobile))result.push('Shared mobile number');
+    if(!/^\d{10}$/.test(profiles[0].mobile))result.push('Enter a 10-digit shared mobile number.');
+    const {email,pincode}=profiles[0];
+    if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))result.push('Check shared email.');
+    if(pincode&&!/^\d{6}$/.test(pincode))result.push('Check shared PIN code.');
     return result;
+  }
+  function advice(profiles){
+    return profiles.length&&!profiles[0].gothram?.trim()?'Gothram missing. Add it in Edit family if the service asks for it.':'';
   }
   function matchesService(index,path,heading){
     const prefix=path.split('/')[1]?.toLowerCase();
@@ -47,5 +57,5 @@ const BookingMode = (() => {
     return state.visible&&!state.queued&&state.login!=='Sign in required'&&state.blank&&
       count>0&&state.count===count&&state.details;
   }
-  return {clock,threshold,login,issues,safeForm,matchesService};
+  return {clock,threshold,login,issues,advice,safeForm,matchesService};
 })();

@@ -16,7 +16,7 @@ chrome.tabs = {query:async()=>[{id:1}], sendMessage:async (id,m)=>{
   const html = await (await fetch('../popup/popup.html')).text();
   const doc = new DOMParser().parseFromString(html,'text/html');
   document.body.append(...doc.body.children);
-  for(const url of ['../storage/aadhaar.js','../storage/profiles.js','../services.js','../popup/settings.js','../popup/invites.js','../popup/popup.js']){
+  for(const url of ['../storage/aadhaar.js','../storage/profiles.js','../services.js','../booking-mode.js','../popup/settings.js','../popup/invites.js','../popup/popup.js']){
     await new Promise(resolve=>{
       const script = document.createElement('script');
       script.src=url;
