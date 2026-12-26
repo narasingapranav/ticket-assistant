@@ -84,7 +84,7 @@ return async function bindInvites(refresh){
       (ready.includes(i.token)?'Reply · ':'')+(i.label||'Link '+(n+1))+' · '+new Date(i.expires).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}),i.token)));
     $('Pick').value=invite?.token||'';
     const count=invites.filter(i=>ready.includes(i.token)).length;
-    document.querySelector('#invites summary').textContent=count?'Family replies · '+count+' ready':'Request family details'+(invites.length?' ('+invites.length+')':'');
+    document.querySelector('#invites summary').textContent='Request family details'+(count?' · '+count+' ready':invites.length?' ('+invites.length+')':'');
   }
   chrome.storage.onChanged?.addListener(changes=>{
     if(changes.replyReady){ready=changes.replyReady.newValue||[]; options();}

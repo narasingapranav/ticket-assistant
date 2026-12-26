@@ -38,7 +38,9 @@ chrome.tabs = {query:async()=>[{id:1}], sendMessage:async (id,m)=>{
   await new Promise(resolve=>setTimeout(resolve,50));
   const el = id => document.getElementById(id);
   const summary = document.querySelector('#invites summary');
-  if (!summary.offsetHeight) throw Error('Missing invitation with saved pilgrims');
+  if (!summary.offsetHeight || summary.getBoundingClientRect().bottom>el('fillFormBtn').getBoundingClientRect().top ||
+      !(el('invites').compareDocumentPosition(el('familyTools'))&Node.DOCUMENT_POSITION_FOLLOWING))
+    throw Error('Invitation must appear above the family picker without scrolling');
   const placeholder = document.createElement('div');
   placeholder.className = 'empty';
   el('profileList').append(placeholder);
@@ -76,6 +78,9 @@ chrome.tabs = {query:async()=>[{id:1}], sendMessage:async (id,m)=>{
   el('familyBtn').click();
   const pause = () => new Promise(resolve=>setTimeout(resolve,100));
   if (el('familySize').value!=='4') throw Error('Default size');
+  const hints=()=>[...el('familyContact').querySelectorAll('[data-contact]')].map(input=>input.placeholder);
+  const initialHints=hints();
+  result.textContent+=initialHints.length===8&&initialHints.every(text=>text&&!/90000|Test/.test(text))?' PASS generic hints':' FAIL generic hints';
   el('familyGothram').value='  Example  ';
   const members = el('members').querySelectorAll('input');
   for (const checkbox of members) if (!checkbox.checked) checkbox.click();
@@ -115,6 +120,7 @@ chrome.tabs = {query:async()=>[{id:1}], sendMessage:async (id,m)=>{
   rows[0].dispatchEvent(new DragEvent('dragover',{clientY:Math.floor(rows[0].getBoundingClientRect().top),dataTransfer:drag}));
   rows[0].dispatchEvent(new DragEvent('drop',{dataTransfer:drag}));
   result.textContent+=el('members').firstChild===rows[1]?' PASS drag order':' FAIL drag order';
+  result.textContent+=JSON.stringify(initialHints)===JSON.stringify(hints())?' PASS stable hints':' FAIL stable hints';
   rows[1].querySelectorAll('button')[1].click();
   el('members').querySelectorAll('.member-row')[1].querySelector('button').click();
   el('members').querySelectorAll('input')[3].click();

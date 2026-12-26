@@ -123,10 +123,6 @@ document.addEventListener('DOMContentLoaded', async () => {
   const memberIds = () => [...byId('members').querySelectorAll('input:checked')].map(el=>el.value);
   const leadName=ids=>currentProfiles.find(p=>p.id===ids[0])?.name?.trim()||'Family';
   const contactInputs=[...byId('familyContact').querySelectorAll('[data-contact]')];
-  function contactDefaults(){
-    const lead=currentProfiles.find(p=>p.id===memberIds()[0]);
-    for(const input of contactInputs)input.placeholder=lead?.[input.dataset.contact]||'';
-  }
   function setContact(values={}){
     for(const input of contactInputs){
       input.value=values?.[input.dataset.contact]||'';
@@ -154,7 +150,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     return contact;
   }
   function countMembers(){
-    contactDefaults();
     const count=memberIds().length;
     const size=byId('familySize');
     byId('familyCount').textContent=count+' of '+(size.value||'—')+' selected'+(count?' · Lead: '+leadName(memberIds()):'');

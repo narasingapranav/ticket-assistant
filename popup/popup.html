@@ -28,6 +28,25 @@
 <main id="pilgrims">
 <a class="booking-launch" href="booking.html" target="_blank" rel="noopener">Booking Mode <span>Countdown &amp; alerts ↗</span></a>
 <div class="flex-header"><h2>Pilgrims <small id="count"></small></h2><button id="familyBtn" class="text-btn">＋ Add family</button><button id="newProfileBtn" class="text-btn">＋ Add pilgrim</button></div>
+<details id="invites">
+  <summary>Request family details</summary>
+  <p>One reply per link • Valid for 24 hours. Share privately. Each pilgrim enters their own Aadhaar. Contact details apply to everyone.</p>
+  <label>Link label (optional)<input id="inviteLabel" maxlength="36" placeholder="e.g. Sunday group"></label>
+  <label><input type="checkbox" id="inviteAlerts"> Notify me of replies while Chrome runs</label>
+  <button class="primary-btn" id="inviteNew">Create family link</button>
+  <div id="inviteActive" hidden>
+    <label>Active links · expiry time<select id="invitePick"></select></label>
+    <input id="inviteLink" aria-label="Family link" readonly>
+    <button class="secondary-btn" id="inviteCopy">Copy link</button>
+    <button class="secondary-btn" id="inviteCheck">Check reply</button>
+    <div id="inviteReview" hidden>
+      <p id="inviteNames"></p>
+      <button class="primary-btn" id="inviteSave">Save as new family</button>
+    </div>
+    <button class="text-btn" id="inviteCancel">Revoke link and discard reply</button>
+  </div>
+  <p aria-live="polite" id="inviteStatus"></p>
+</details>
 <div id="familyTools" hidden>
 <input type="search" id="familySearch" hidden placeholder="Find a family by name or mobile" aria-label="Find a family by name or mobile">
 <div class="family-picker">
@@ -60,25 +79,6 @@
 <span>Found <b id="fieldsFound"></b></span><span>Filled <b id="fieldsFilled"></b></span><span>Review <b id="fieldsMissing"></b></span>
 </div><div id="missingFieldsList" aria-live="polite"></div></section>
 <details><summary>Copy individual fields</summary><div id="copies"></div></details>
-<details id="invites">
-  <summary>Request family details</summary>
-  <p>One reply per link • Valid for 24 hours. Share privately. Each pilgrim enters their own Aadhaar. Contact details apply to everyone.</p>
-  <label>Link label (optional)<input id="inviteLabel" maxlength="36" placeholder="e.g. Sunday group"></label>
-  <label><input type="checkbox" id="inviteAlerts"> Notify me of replies while Chrome runs</label>
-  <button class="primary-btn" id="inviteNew">Create family link</button>
-  <div id="inviteActive" hidden>
-    <label>Active links · expiry time<select id="invitePick"></select></label>
-    <input id="inviteLink" aria-label="Family link" readonly>
-    <button class="secondary-btn" id="inviteCopy">Copy link</button>
-    <button class="secondary-btn" id="inviteCheck">Check reply</button>
-    <div id="inviteReview" hidden>
-      <p id="inviteNames"></p>
-      <button class="primary-btn" id="inviteSave">Save as new family</button>
-    </div>
-    <button class="text-btn" id="inviteCancel">Revoke link and discard reply</button>
-  </div>
-  <p aria-live="polite" id="inviteStatus"></p>
-</details>
 <div class="actions fill-actions"><button id="fillFormBtn" class="primary-btn"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m14 2-11 12h8l-1 8 11-12h-8z"/></svg>Instant fill</button>
 <button id="pasteMode" class="secondary-btn" title="Show Paste buttons on TTD"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H5v16h14V5h-4M9 3h6v4H9zM9 12h6m-6 4h4"/></svg>Paste mode</button></div>
 </main>
@@ -87,19 +87,19 @@
   <label>Family size<input type="number" id="familySize" min="1" value="4"></label>
   <details id="familyContact" open>
     <summary>Shared family details</summary>
-    <small>These values apply only to this family. Leave contact fields blank to use the shared contact shown in grey.</small>
+    <small>These values apply only to this family. Leave a field blank to use the shared contact’s details when filling.</small>
     <label for="familyGothram">Gothram <small>· Optional</small>
     <input type="text" id="familyGothram" maxlength="80" placeholder="Enter family Gothram">
   </label>
-    <label>Mobile number<input data-contact="mobile" type="tel" autocomplete="off" maxlength="22"></label>
-    <label>Email<input data-contact="email" type="email" autocomplete="off" maxlength="128"></label>
-    <label>Address<input data-contact="address" maxlength="120" autocomplete="off"></label>
-    <label>Address line 2<input data-contact="address2" maxlength="120" autocomplete="off"></label>
+    <label>Mobile number<input data-contact="mobile" placeholder="10-digit mobile number" type="tel" autocomplete="off" maxlength="22"></label>
+    <label>Email<input data-contact="email" placeholder="name@example.com" type="email" autocomplete="off" maxlength="128"></label>
+    <label>Address<input data-contact="address" placeholder="House number and street" maxlength="120" autocomplete="off"></label>
+    <label>Address line 2<input data-contact="address2" placeholder="Area or landmark" maxlength="120" autocomplete="off"></label>
     <div class="family-location">
-      <label>City<input data-contact="city" maxlength="64" autocomplete="off"></label>
-      <label>State<input data-contact="state" maxlength="64" autocomplete="off"></label>
-      <label>Country<input data-contact="country" maxlength="64" autocomplete="off"></label>
-      <label>PIN code<input data-contact="pincode" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off"></label>
+      <label>City<input data-contact="city" placeholder="City or town" maxlength="64" autocomplete="off"></label>
+      <label>State<input data-contact="state" placeholder="State" maxlength="64" autocomplete="off"></label>
+      <label>Country<input data-contact="country" placeholder="Country" maxlength="64" autocomplete="off"></label>
+      <label>PIN code<input data-contact="pincode" placeholder="6-digit PIN" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off"></label>
     </div>
     <button id="clearContact" class="text-btn" type="button">Use first member’s contact</button>
   </details>
@@ -210,7 +210,7 @@
           </div>
           <div class="input-group">
             <label for="pemail">Email Address</label>
-            <input type="email" id="pemail" placeholder="name@gmail.com">
+            <input type="email" id="pemail" placeholder="name@example.com">
           </div>
           <div class="input-group">
             <label for="paddress">Address</label><input id="paddress" type="text">
