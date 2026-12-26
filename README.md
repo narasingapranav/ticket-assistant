@@ -24,6 +24,8 @@ Unofficial local Chrome extension for entering saved pilgrim details on TTD. No 
 
 ## Encrypted backup
 
+Turn on Automatic encrypted backups in Settings to keep three previous versions of your saved pilgrims and families, including family order and shared contact details. The extension saves a recovery point before changes to existing records, including deletion. Restore replaces the current records with the chosen version. The extension keeps the recovery points encrypted in this Chrome profile. They are cleared when you disable automatic backups, add or remove the ID lock, clear local data, or uninstall. The most recent family deletion also has a separate Undo action until dismissed, restored, or replaced by another deletion.
+
 In Settings, use Encrypted backup to download a password-protected file of saved profiles and families. Unlock first if needed. Restore with the same backup password. Import adds missing profiles without overwriting existing ones. Duplicate Aadhaar conflicts stop the import. Invitations, keys and reminders are excluded. Keep your backup file and password safe before removing the extension or clearing browser storage.
 
 Under Services, the countdown, service cards and reminder alarms use one schedule in IST. All scheduled releases repeat monthly. Earlier one-time dates and cached notices are ignored. Verify any changes on TTD.

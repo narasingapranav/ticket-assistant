@@ -45,6 +45,36 @@ const ProfileStorage = (() => {
     });
     return deviceKey;
   }
+  // Keep the previous three versions in this Chrome profile. IDs stay sealed
+  // under their existing device or password key inside the encrypted copy.
+  const recoveryKeys=['profiles','families','selectedProfileIds','selfId','activeFamilyId'];
+  async function saveChanges(patch){
+    const store=chrome.storage.local;
+    if(!('families' in patch||'profiles' in patch)||!(await store.get('autoBackup')).autoBackup)
+      return store.set(patch);
+    const state=await store.get([...recoveryKeys,'vault','recovery','autoBackup']);
+    if(!state.autoBackup||!state.profiles?.length)return store.set(patch);
+    const data=Object.fromEntries(recoveryKeys.map(k=>[k,state[k]]));
+    const id=crypto.randomUUID();
+    const payload=await seal(await localKey(),'recovery:'+id,JSON.stringify({data,salt:state.vault?.salt||null}));
+    const snapshot={id,at:Date.now(),people:data.profiles.length,groups:data.families?.length||0,payload};
+    const recovery=[snapshot,...(state.recovery||[]).slice(0,2)];
+    await store.set({...patch,recovery});
+  }
+  async function restoreSnapshot(id){
+    await stored();
+    requireUnlocked();
+    const {recovery=[],autoBackup}=await chrome.storage.local.get(['recovery','autoBackup']);
+    const item=recovery.find(record=>record.id===id);
+    if(!autoBackup||!item)throw Error('Recovery point unavailable.');
+    const {data,salt}=JSON.parse(await open(await localKey(),'recovery:'+id,item.payload));
+    await stored();
+    requireUnlocked();
+    if(JSON.stringify(salt)!==JSON.stringify(vault?.salt||null))throw Error('Lock changed.');
+    await saveChanges({profiles:data.profiles,families:data.families||[],selfId:data.selfId||'',
+      selectedProfileIds:data.selectedProfileIds??data.profiles.slice(0,1).map(p=>p.id),
+      activeFamilyId:data.activeFamilyId??'',familyUndo:null});
+  }
   async function protectUndo(group,index){
     return seal(await localKey(),'family-undo-v1',JSON.stringify({group,index}));
   }
@@ -97,7 +127,7 @@ const ProfileStorage = (() => {
     const index=profiles.findIndex(item=>item.id===p.id);
     if(index<0)profiles.push(p);
     else profiles[index]=p;
-    await chrome.storage.local.set({profiles});
+    await saveChanges({profiles});
     return p.id;
   }
   // Compare membership independently of booking order. Never sort the saved IDs.
@@ -160,7 +190,7 @@ const ProfileStorage = (() => {
     const saved=await stored();
     requireUnlocked();
     const encrypted=await Promise.all(added.map(p=>protect(p,key)));
-    await chrome.storage.local.set({profiles:[...saved,...encrypted],families:uniqueFamilies(merged)});
+    await saveChanges({profiles:[...saved,...encrypted],families:uniqueFamilies(merged)});
     return added.length;
   }
   async function enable(password) {
@@ -173,7 +203,7 @@ const ProfileStorage = (() => {
       if (p.idNumber) p.sealedId = await seal(secret,p.id,p.idNumber);
       delete p.idNumber;
     }
-    await chrome.storage.local.set({profiles,vault:config});
+    await chrome.storage.local.set({profiles,vault:config,recovery:[]});
     vault = config;
     key = secret;
   }
@@ -186,7 +216,7 @@ const ProfileStorage = (() => {
   async function disable() {
     const profiles = await getProfiles();
     if (!key) throw new Error('Unlock first');
-    await chrome.storage.local.set({profiles:await Promise.all(profiles.map(p=>protect(p))),vault:null});
+    await chrome.storage.local.set({profiles:await Promise.all(profiles.map(p=>protect(p))),vault:null,recovery:[]});
     key = vault = null;
   }
   async function deleteProfile(id) {
@@ -195,12 +225,12 @@ const ProfileStorage = (() => {
     const {families=[],selectedProfileIds=[],selfId}=await chrome.storage.local.get(['families','selectedProfileIds','selfId']);
     const keep=other=>other!==id;
     const selected=selectedProfileIds.filter(keep);
-    await chrome.storage.local.set({
+    await saveChanges({
       profiles:profiles.filter(p=>keep(p.id)),
       families:uniqueFamilies(families.map(f=>({...f,ids:f.ids.filter(keep)})).filter(f=>f.ids.length),selected,selfId),
       selectedProfileIds:selected,selfId:selfId===id?selected[0]||'':selfId||''
     });
   }
-  return {protectUndo,readUndo,uniqueFamilies,loadSelection,backup,restore,getProfiles,prepareFamily,saveProfile,deleteProfile,enable,unlock,disable,
+  return {saveChanges,restoreSnapshot,protectUndo,readUndo,uniqueFamilies,loadSelection,backup,restore,getProfiles,prepareFamily,saveProfile,deleteProfile,enable,unlock,disable,
     lock() { key = null; }, get enabled() { return !!vault; }, get locked() { return !!vault && !key; }};
 })();

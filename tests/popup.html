@@ -153,6 +153,20 @@ chrome.tabs = {query:async()=>[{id:1}], sendMessage:async (id,m)=>{
     await el('confirmDelete').onclick();
   }
   result.textContent+=!data.families.length&&el('familyTools').hidden&&!el('undoFamily').hidden&&JSON.stringify(data.profiles)===before?' PASS delete last family':' FAIL delete last family';
+  el('autoBackup').checked=true;
+  await el('autoBackup').onchange();
+  await ProfileStorage.saveChanges({families:[other]});
+  await el('backups').ontoggle();
+  const oldConfirm=window.confirm;
+  window.confirm=()=>true;
+  el('backups').open=true;
+  await pause();
+  await el('restoreSnapshot').onclick();
+  result.textContent+=data.autoBackup&&!data.families.length&&data.recovery.length===2?' PASS local restore':' FAIL local restore';
+  el('autoBackup').checked=false;
+  await el('autoBackup').onchange();
+  result.textContent+=!data.autoBackup&&!data.recovery.length?' PASS disable backups':' FAIL disable backups';
+  window.confirm=oldConfirm;
   data.manual={0:Date.now()+120000};
   await serviceSettings();
   result.textContent+=el('timeLeft').textContent?' PASS countdown':' FAIL countdown';

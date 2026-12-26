@@ -157,7 +157,7 @@ return async function bindInvites(refresh){
     if(!familyInvites.some(i=>i.token===invite.token))return say('Link already closed.');
     const ids=added.map(p=>p.id);
     const old=invite, activeFamilyId=crypto.randomUUID();
-    await store.set({activeFamilyId,profiles:[...profiles,...added],families:[...families,{id:activeFamilyId,name:reply[0].name,gothram:reply[0].gothram,ids}],
+    await ProfileStorage.saveChanges({activeFamilyId,profiles:[...profiles,...added],families:[...families,{id:activeFamilyId,name:reply[0].name,gothram:reply[0].gothram,ids}],
       selectedProfileIds:ids,selfId:ids[0],familyInvites:familyInvites.filter(i=>i.token!==old.token)});
     next('Family saved with shared contact details.');
     api('close',old).catch(()=>say('Saved. Remote reply expires automatically.'));

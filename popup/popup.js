@@ -289,7 +289,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         return notice('Family changed. Review it before deleting.');
       }
       const familyUndo=await ProfileStorage.protectUndo(saved[index],index);
-      await chrome.storage.local.set({families:saved.filter(f=>f.id!==group.id),activeFamilyId:'',familyUndo});
+      await ProfileStorage.saveChanges({families:saved.filter(f=>f.id!==group.id),activeFamilyId:'',familyUndo});
       removed=familyUndo;
       await loadProfiles();
       notice('Family deleted. All pilgrims kept.');
@@ -315,7 +315,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         return notice('Members or groups changed. Check your saved families.');
       }
       saved.splice(index,0,group);
-      await chrome.storage.local.set({families:saved,familyUndo:null});
+      await ProfileStorage.saveChanges({families:saved,familyUndo:null});
       removed=null;
       await loadProfiles();
       notice('Family restored.');
@@ -335,7 +335,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       const others=families.filter(f=>f.id!==group.id);
       values.families=ProfileStorage.uniqueFamilies([group,...others]);
     }
-    await chrome.storage.local.set(values);
+    await ProfileStorage.saveChanges(values);
     await loadProfiles();
     navigate('pilgrims');
     familyPick.value=group.id;
@@ -382,6 +382,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   };
 
   async function loadProfiles() {
+    if(!(await chrome.storage.local.get('familyUndo')).familyUndo&&removed){
+      removed=null;
+      byId('familyNotice').hidden=true;
+    }
     currentProfiles = (await ProfileStorage.getProfiles()).map(proofDefaults);
     const selection = await ProfileStorage.loadSelection();
     currentProfiles=ordered(currentProfiles,selection.selectedProfileIds||[]);

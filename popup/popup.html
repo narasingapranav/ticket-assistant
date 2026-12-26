@@ -135,6 +135,14 @@
       <div role="status" id="lockStatus"></div>
     </details>
     <details id="backups"><summary>Encrypted backup</summary>
+      <label><input id="autoBackup" type="checkbox"> Automatic encrypted backups</label>
+      <p>Keep the last three versions before edits or deletions on this device. Removing TicketAssist or changing the ID lock clears them. Download a file for a separate copy.</p>
+      <div id="recoveryPanel" hidden>
+        <label>Previous version<select id="recoveryList"></select></label>
+        <button class="secondary-btn" id="restoreSnapshot">Restore version</button>
+      </div>
+      <p role="status" id="recoveryStatus"></p>
+      <strong>Backup file</strong>
       <p>Save pilgrims and families only. Keep your backup password safe. It cannot be recovered.</p>
       <input type="password" id="backupPassword" placeholder="Backup password · 10+ characters" autocomplete="new-password">
       <input type="password" id="backupRepeat" placeholder="Repeat for export" autocomplete="new-password">

@@ -75,6 +75,8 @@ function bindSettings(refreshProfiles) {
     const store = ProfileStorage;
     byId('lockAction').disabled = byId('disableLock').disabled = true;
     try {
+      if((remove||!store.enabled)&&(await chrome.storage.local.get('recovery')).recovery?.length&&
+        !confirm('Changing the ID lock clears local recovery points. Download a backup first if you need one. Continue?'))return;
       if (remove) {
         if (!confirm('Remove the password requirement and keep device encryption?')) return;
         await store.disable();
@@ -126,6 +128,40 @@ function showCountdown(entries){
   tick();
 }
 function bindBackup(refresh){
+  const toggle=byId('autoBackup'),list=byId('recoveryList'),message=byId('recoveryStatus');
+  async function recoveryDisplay(){
+    const {autoBackup=false,recovery=[]}=await chrome.storage.local.get(['autoBackup','recovery']);
+    toggle.checked=autoBackup;
+    byId('recoveryPanel').hidden=!autoBackup||!recovery.length;
+    list.replaceChildren(...recovery.map((item,i)=>new Option(
+      (i+1)+'. '+new Date(item.at).toLocaleString()+' · '+item.people+' pilgrims · '+item.groups+' families',item.id)));
+    message.textContent=autoBackup&&!recovery.length?'Your next edit will create the first recovery point.':'';
+  }
+  byId('backups').ontoggle=()=>{if(byId('backups').open)recoveryDisplay();};
+  recoveryDisplay();
+  toggle.onchange=async()=>{
+    const enabled=toggle.checked;
+    if(!enabled&&list.options.length&&!confirm('Turn off automatic backups and discard local recovery points? Downloaded files are unaffected.')){
+      toggle.checked=true;
+      return;
+    }
+    try{
+      await chrome.storage.local.set(enabled?{autoBackup:true}:{autoBackup:false,recovery:[]});
+      await recoveryDisplay();
+    }catch{toggle.checked=!enabled;message.textContent='Unable to update local backup settings.';}
+  };
+  byId('restoreSnapshot').onclick=async()=>{
+    if(ProfileStorage.locked){message.textContent='Unlock IDs first.';return;}
+    if(!list.value||!confirm('Replace saved pilgrims and families with the selected version? This also clears family Undo.'))return;
+    byId('restoreSnapshot').disabled=true;
+    try{
+      await ProfileStorage.restoreSnapshot(list.value);
+      await refresh();
+      await recoveryDisplay();
+      message.textContent='Restored pilgrims and families.';
+    }catch{message.textContent='Could not restore this version. Check your ID lock and local storage.';}
+    finally{byId('restoreSnapshot').disabled=false;}
+  };
   const status=byId('backupStatus'), password=byId('backupPassword'), repeat=byId('backupRepeat');
   async function run(restore){
     const file=byId('backupFile').files[0];
