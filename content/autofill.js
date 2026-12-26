@@ -9,6 +9,7 @@ const AutofillEngine = {
 
   async fill(profiles, adapter) {
     const start = performance.now();
+    const source=location.href, retry=[];
     const stats = { found: 0, filled: 0, accepted: [], missingFields: [], timing: { domWrites: 0 } };
     const rows = adapter.scan();
     const specialEntry = adapter.isSpecialEntry?.();
@@ -74,10 +75,14 @@ const AutofillEngine = {
         }
         stats.found++;
         const before = performance.now();
+        const blank=this.empty(controls);
         const written = await this.write(controls, key, String(value));
         const rejected = written && adapter.hasError?.(controls[0]);
         const ok = written && !rejected;
         stats.timing.domWrites += performance.now() - before;
+        // The native gender and ID menus already retry a failed selection internally.
+        const menuRetry=!written&&controls[0].readOnly&&['gender','idType'].includes(key);
+        if(blank&&!menuRetry)retry.push({i,key,anchor:name,proof:!!row.idType,ok});
         if (key === 'idType') proofReady = ok;
         if (ok) {
           stats.filled++;
@@ -119,10 +124,45 @@ const AutofillEngine = {
         stats.accepted.push({index:i,key:'age'});
       }else issue('needs review');
     }
+    // Re-scan after dependent fields settle. Never overwrite an existing answer.
+    await new Promise(resolve=>setTimeout(resolve,160));
+    let retried=0, liveRows=adapter.scan();
+    for(const {i,key,anchor,proof,ok} of retry){
+      if(location.href!==source||document.visibilityState==='hidden')break;
+      const profile=profiles[i];
+      const row=liveRows[i], nodes=row?.[key];
+      if(!nodes||!this.empty(nodes)||nodes[0].matches(':disabled,[aria-disabled=true]'))continue;
+      if(key==='name'){
+        if(row.name[0]!==anchor)continue;
+      }else if(row.name[0].value.trim().toLowerCase()!==profile.name.trim().toLowerCase())continue;
+      if(key==='idNumber'&&(proof||row.idType)&&(!row.idType||
+          !this.proofMatches(row.idType,profile.idType||'Aadhaar')||adapter.hasError?.(row.idType[0])))continue;
+      const before=performance.now();
+      const value=profile[key]||(key==='idType'?'Aadhaar':'');
+      const written=await this.write(nodes,key,String(value));
+      stats.timing.domWrites+=performance.now()-before;
+      retried++;
+      liveRows=adapter.scan();
+      if(!ok&&written&&!adapter.hasError?.(nodes[0])){
+        const prefix='P'+(i+1)+' '+key+' ';
+        stats.missingFields=stats.missingFields.filter(message=>!message.startsWith(prefix));
+        stats.filled++;
+        stats.accepted.push({index:i,key});
+      }
+    }
+    stats.retried=retried;
+    if(retried)await new Promise(resolve=>setTimeout(resolve,160));
     stats.duration = performance.now() - start;
     stats.timing.scan = stats.duration - stats.timing.domWrites;
     stats.missingCount = stats.missingFields.length;
     return stats;
+  },
+
+  empty(nodes){
+    const el=nodes[0];
+    if(el.type==='radio')return !nodes.some(node=>node.checked);
+    if(el.tagName==='SELECT')return !el.value;
+    return !(el.value??el.textContent??'').trim();
   },
 
   proofMatches(nodes,type) {

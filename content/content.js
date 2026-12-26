@@ -72,15 +72,16 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
     sendResponse({ pasteMode: true, remaining });
     return;
   }
+  const source=location.href;
   filling = true;
   AutofillEngine.fill(request.profiles, TTDAdapter).then(async stats => {
-    await new Promise(resolve => setTimeout(resolve, 160));
+    if(source!==location.href)throw Error('Page changed');
     const current = TTDAdapter.scan();
     stats.remaining = FieldHelp.show(request.profiles, current, false);
     // A later control can reset a previous row or cause a validation warning.
     for (const {index,key} of stats.accepted) {
       const nodes = current[index]?.[key];
-      if (nodes && FieldHelp.correct(nodes,key,request.profiles[index][key])) continue;
+      if (nodes && FieldHelp.correct(nodes,key,request.profiles[index][key]||(key==='idType'?'Aadhaar':''))) continue;
       stats.filled--;
       stats.missingFields.push('P' + (index+1) + ' ' + key + ' changed or rejected by TTD');
     }

@@ -29,6 +29,7 @@ const FieldHelp = (() => {
     shadow.innerHTML = `<style>
       button {font:600 12px "Segoe UI",sans-serif;padding:4px 8px;position:fixed;z-index:2147483647;
         color:white;background:#732e51;border:1px solid white;border-radius:6px;cursor:pointer;box-shadow:0 1px 5px #0003}
+      .outline{position:fixed;z-index:2147483646;border:2px solid #b42318;border-radius:6px;pointer-events:none;box-sizing:border-box}
       .ok{background:#087548}.bad{background:#b42318}#close{bottom:12px;right:12px;background:#401c38}
     </style><button id="close">Hide TicketAssist · Esc</button>`;
     const items = [];
@@ -60,7 +61,11 @@ const FieldHelp = (() => {
         const pick = el.readOnly || el.matches('select,[type=radio],[role=combobox],[aria-haspopup=listbox]');
         const button = document.createElement('button');
         const title = 'Pilgrim ' + (i+1) + ' · ' + key;
-        const item = {el, button, nodes, key, value, pick, title, failed:!pasteMode};
+        const outline=document.createElement('div');
+        outline.className='outline';
+        outline.hidden=true;
+        shadow.append(outline);
+        const item = {el, button,outline, nodes, key, value, pick, title, failed:!pasteMode};
         const allowed = () => !signal.aborted && location.href === source && el.isConnected &&
           (!row.name[0].value || row.name[0].value.trim().toLowerCase() === profile.name.trim().toLowerCase()) &&
           (key !== 'idNumber' || !row.idType || (profile.idType && correct(row.idType,'idType',profile.idType)));
@@ -109,12 +114,17 @@ const FieldHelp = (() => {
         const {button,el,nodes,key,value,pick,title} = item;
         const rect = el.getBoundingClientRect();
         button.hidden = !rect.width || rect.bottom < 0 || rect.top > innerHeight;
-        if (button.hidden) continue;
+        item.outline.hidden=true;
+        if (button.hidden||!el.isConnected)continue;
         const ok = correct(nodes,key,value);
         const blocked = !item.allowed();
         button.disabled = blocked || ok;
         button.style.pointerEvents = pick && (item.failed || ok) && el.readOnly ? 'none' : 'auto';
         const rejected = !ok && !!el.value && TTDAdapter.hasError(el);
+        if(!ok&&(!pasteMode||rejected)){
+          item.outline.hidden=false;
+          Object.assign(item.outline.style,{left:rect.left+'px',top:rect.top+'px',width:rect.width+'px',height:rect.height+'px'});
+        }
         button.className = ok ? 'ok' : blocked || item.failed || rejected ? 'bad' : '';
         const caption = ok ? '✓' : blocked || rejected ? 'Check' : armed === item ? 'Ctrl/⌘+V' : pick ? (item.failed ? 'Choose ' + String(value).slice(0,24) : 'Select') : 'Paste';
         if (button.textContent !== caption) button.textContent = caption;
