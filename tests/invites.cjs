@@ -75,6 +75,7 @@ const {createInvite,decryptReply,api,validateFamily,birthAge}=globalThis.helpers
  assert.equal(db.families[0].name,'Test One');
  assert.equal(db.familyInvites.length,0);
  await assert.rejects(ProfileStorage.saveProfile(data.members[0]),/Duplicate/);
+ db.families[0].contact={city:'Saved City',mobile:'8999999999'};
  const file=await ProfileStorage.backup('password-for-file');
  assert(!file.includes('Test One'));
  await assert.rejects(ProfileStorage.restore(file,'incorrect-password'));
@@ -82,6 +83,8 @@ const {createInvite,decryptReply,api,validateFamily,birthAge}=globalThis.helpers
  assert.equal(await ProfileStorage.restore(file,'password-for-file'),5);
  assert.equal(await ProfileStorage.restore(file,'password-for-file'),0);
  assert.equal(db.families.length,1);
+ assert.equal(db.families[0].contact.city,'Saved City');
+ assert.equal(db.families[0].contact.mobile,'8999999999');
  assert.equal(db.families[0].ids.length,4);
  assert.equal((await ProfileStorage.getProfiles())[1].idNumber,data.members[0].idNumber);
  assert(db.profiles[1].sealedId&&!db.profiles[1].idNumber);

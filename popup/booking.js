@@ -55,15 +55,14 @@ async function prepare(keepOpening=false){
     const now=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Kolkata'});
     selection=ids.map(find).filter(Boolean).map(profile=>{
       const p={...profile};
-      if(family?.gothram)p.gothram=family.gothram;
       if(p.dob)p.age=String(+now.slice(0,4)-Number(p.dob.slice(0,4))-(now.slice(5)<p.dob.slice(5)));
       if(!p.idType||/^a+dh?a+r(?:\s*card)?$/i.test(p.idType)){
         p.idType='Aadhaar';p.idNumber=String(p.idNumber||'').replace(/[\s-]/g,'');
       }
-      if(family||profile.id===ids[0])for(const field of ['mobile','email','address','address2','city','state','country','pincode'])p[field]=contact?.[field]||p[field]||'';
-      p.mobile=String(p.mobile||'').replace(/[()\s-]/g,'').replace(/^(?:\+?91|0)(?=\d{10}$)/,'');
       return p;
     });
+    BookingMode.applyContact(selection,family,contact);
+    for(const p of selection)p.mobile=String(p.mobile||'').replace(/[()\s-]/g,'').replace(/^(?:\+?91|0)(?=\d{10}$)/,'');
     el('members').textContent=selection.map(p=>p.name).join(' · ');
     const missing=BookingMode.issues(selection,ProfileStorage.locked);
     el('advice').textContent=BookingMode.advice(selection);

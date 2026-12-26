@@ -77,13 +77,28 @@
 <main id="family" hidden>
   <h2 id="familyHeading">Add family</h2>
   <label>Family size<input type="number" id="familySize" min="1" value="4"></label>
-  <label for="familyGothram">Gothram <small>· Optional, shared by this family</small>
+  <details id="familyContact" open>
+    <summary>Shared family details</summary>
+    <small>These values apply only to this family. Leave contact fields blank to use the shared contact shown in grey.</small>
+    <label for="familyGothram">Gothram <small>· Optional</small>
     <input type="text" id="familyGothram" maxlength="80" placeholder="Enter family Gothram">
   </label>
+    <label>Mobile number<input data-contact="mobile" type="tel" autocomplete="off" maxlength="22"></label>
+    <label>Email<input data-contact="email" type="email" autocomplete="off" maxlength="128"></label>
+    <label>Address<input data-contact="address" maxlength="120" autocomplete="off"></label>
+    <label>Address line 2<input data-contact="address2" maxlength="120" autocomplete="off"></label>
+    <div class="family-location">
+      <label>City<input data-contact="city" maxlength="64" autocomplete="off"></label>
+      <label>State<input data-contact="state" maxlength="64" autocomplete="off"></label>
+      <label>Country<input data-contact="country" maxlength="64" autocomplete="off"></label>
+      <label>PIN code<input data-contact="pincode" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off"></label>
+    </div>
+    <button id="clearContact" class="text-btn" type="button">Use first member’s contact</button>
+  </details>
   <p id="familyCount" role="status"></p>
   <section id="members"></section>
   <button id="addMember">＋ New pilgrim</button>
-  <small>New pilgrims are saved individually. The first checked pilgrim names the family and provides its shared contact.</small>
+  <small>New pilgrims are saved individually. The first checked pilgrim names the family and supplies any missing contact fields.</small>
   <div class="actions"><button id="familyCancel" class="secondary-btn">Cancel</button><button id="familySave" class="primary-btn">Save family</button></div>
 </main>
 <main id="catalog" hidden>

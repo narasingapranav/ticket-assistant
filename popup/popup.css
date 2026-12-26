@@ -130,6 +130,10 @@ h4 {margin:6px 0 0;color:var(--wine);font-size:16px}
 .flex-header {flex-wrap:wrap;gap:6px}
 .flex-header h2 {margin-right:auto}
 #count:not(:empty) {display:block;margin:0}
+#familyContact summary {color:var(--wine)}
+#familyContact input {margin-bottom:0}
+.family-location {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:10px}
+#family .family-location label {margin:3px 0}
 #family label {display:block;margin:8px 0}
 #family input:not([type=checkbox]) {margin-top:4px}
 #members label {padding:6px 12px;overflow-wrap:anywhere}

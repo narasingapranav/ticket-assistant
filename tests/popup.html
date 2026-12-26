@@ -75,6 +75,14 @@ chrome.tabs = {query:async()=>[{id:1}], sendMessage:async (id,m)=>{
     el('saveProfileBtn').click();
     await saved();
   }
+  const field=key=>document.querySelector('[data-contact="'+key+'"]');
+  field('mobile').value='123';
+  el('familySave').click();
+  result.textContent+=!field('mobile').validity.valid&&!data.families?.length?' PASS contact validation':' FAIL contact validation';
+  field('mobile').value='+91 81234 56789';
+  field('email').value='example@example.com';
+  field('address').value='Family address';
+  field('pincode').value='123456';
   el('familySave').click();
   await pause();
   const group = data.families?.[0];
@@ -82,7 +90,14 @@ chrome.tabs = {query:async()=>[{id:1}], sendMessage:async (id,m)=>{
   result.textContent += el('families').selectedOptions[0]?.text === lead?.name + ' (4)' ? ' PASS family label' : ' FAIL family label';
   result.textContent += group?.ids.length===4 && data.selectedProfileIds.length===4 &&
     data.selfId===group.ids[0] && data.profiles.length===4 ? ' PASS family' : ' FAIL family';
+  const originalSend=chrome.tabs.sendMessage;
+  let sent;
+  chrome.tabs.sendMessage=async(id,m)=>{sent=m.profiles;return {success:false,error:'test'}};
+  await el('fillFormBtn').onclick();
+  chrome.tabs.sendMessage=originalSend;
+  result.textContent+=sent?.length===4&&sent.every(p=>p.mobile==='8123456789'&&p.address==='Family address'&&p.gothram==='Example')&&data.profiles.every(p=>p.address!=='Family address')?' PASS isolated contact':' FAIL isolated contact';
   el('editFamily').click();
+  result.textContent+=field('email').value==='example@example.com'&&field('pincode').value==='123456'?' PASS reopen contact':' FAIL reopen contact';
   result.textContent+=group.gothram==='Example'&&el('familyGothram').value==='Example'&&data.profiles.every(p=>!p.gothram)&&[...el('copies').querySelectorAll('button')].filter(b=>b.textContent==='Gothram').length===4?' PASS family Gothram':' FAIL family Gothram';
   el('members').querySelectorAll('.member-row')[1].querySelector('button').click();
   el('members').querySelectorAll('input')[3].click();

@@ -59,14 +59,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     const selected = currentProfiles.filter(p=>checked.has(p.id))
       .map(p => p.dob ? { ...p, age: ageNow(p.dob) } : {...p});
     const self = currentProfiles.find(p => p.id === byId('self').value);
-    if (self && selected.length) {
-      for (const k of ['mobile','email','address','address2','city','state','country','pincode']) selected[0][k] = self[k] || selected[0][k] || '';
-    }
     const family=families.find(f=>f.id===familyPick.value);
-    if (family && selected.length) {
-      if(family.gothram)for(const p of selected)p.gothram=family.gothram;
-      for(const p of selected.slice(1))for(const field of ['mobile','email','address','address2','city','state','country','pincode'])p[field]=selected[0][field]||'';
-    }
+    BookingMode.applyContact(selected,family,self);
     for (const p of selected) {
       p.mobile = mobileDigits(p.mobile);
       if (!forCheck && p.idType === 'Aadhaar' && !validAadhaar(p.idNumber)) p.idNumber = '';
@@ -128,7 +122,39 @@ document.addEventListener('DOMContentLoaded', async () => {
   const familyPick = byId('families');
   const memberIds = () => [...byId('members').querySelectorAll('input:checked')].map(el=>el.value);
   const leadName=ids=>currentProfiles.find(p=>p.id===ids[0])?.name?.trim()||'Family';
+  const contactInputs=[...byId('familyContact').querySelectorAll('[data-contact]')];
+  function contactDefaults(){
+    const lead=currentProfiles.find(p=>p.id===memberIds()[0]);
+    for(const input of contactInputs)input.placeholder=lead?.[input.dataset.contact]||'';
+  }
+  function setContact(values={}){
+    for(const input of contactInputs){
+      input.value=values?.[input.dataset.contact]||'';
+      input.setCustomValidity('');
+    }
+  }
+  byId('clearContact').onclick=()=>setContact();
+  for(const input of contactInputs)input.oninput=()=>input.setCustomValidity('');
+  function readContact(){
+    const contact={};
+    for(const input of contactInputs){
+      const field=input.dataset.contact;
+      let value=input.value.trim();
+      if(field==='mobile')value=mobileDigits(value);
+      input.setCustomValidity(field==='mobile'&&input.value.trim()&&!/^\d{10}$/.test(value)
+        ?'Enter a 10-digit mobile number.':field==='email'&&value&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)
+        ?'Enter a valid email address.':'');
+      if(!input.validity.valid){
+        byId('familyContact').open=true;
+        input.reportValidity();
+        return null;
+      }
+      if(value)contact[field]=value;
+    }
+    return contact;
+  }
   function countMembers(){
+    contactDefaults();
     const count=memberIds().length;
     const size=byId('familySize');
     byId('familyCount').textContent=count+' of '+(size.value||'—')+' selected';
@@ -159,6 +185,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         move.onclick=()=>{
           const sibling=up?row.previousElementSibling:row.nextElementSibling;
           if(sibling)list.insertBefore(up?row:sibling,up?sibling:row);
+          contactDefaults();
           move.focus();
         };
         row.append(move);
@@ -172,6 +199,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     editingFamily=group?.ids?group:null;
     byId('familyHeading').textContent=editingFamily?'Edit family':'Add family';
     byId('familySize').value=editingFamily?.ids.length||4;
+    setContact(editingFamily?.contact);
+    byId('familyContact').open=true;
     byId('familyGothram').value=editingFamily?.gothram||'';
     renderMembers(editingFamily?.ids||selectedProfiles().slice(0,4).map(p=>p.id));
     navigate('family');
@@ -266,7 +295,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const digits=/^[+()0-9 \-]+$/.test(term)?term.replace(/\D/g,''):'';
     const matches=families.filter(f=>f.ids.some(id=>{
       const p=currentProfiles.find(p=>p.id===id);
-      return p.name.toLowerCase().includes(term)||!!digits&&mobileDigits(p.mobile).includes(digits);
+      return p.name.toLowerCase().includes(term)||!!digits&&(mobileDigits(p.mobile).includes(digits)||mobileDigits(f.contact?.mobile).includes(digits));
     }));
     familyPick.replaceChildren(new Option(matches.length?'All pilgrims':'No matching family',''));
     for(const f of matches)familyPick.add(new Option(leadName(f.ids)+' ('+f.ids.length+')',f.id));
@@ -293,9 +322,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     else await showAllPilgrims();
   };
   byId('familySave').onclick=async()=>{
-    const ids=memberIds();
+    const ids=memberIds(),contact=readContact();
+    if(!contact)return;
     byId('familySave').disabled=true;
-    try{await useFamily({id:editingFamily?.id||crypto.randomUUID(),name:leadName(ids),ids,gothram:byId('familyGothram').value.trim()},true);}
+    try{await useFamily({id:editingFamily?.id||crypto.randomUUID(),name:leadName(ids),ids,contact,gothram:byId('familyGothram').value.trim()},true);}
     catch{byId('familyCount').textContent='Could not save family. Check local storage.';}
     finally{countMembers();}
   };

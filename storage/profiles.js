@@ -144,7 +144,12 @@ const ProfileStorage = (() => {
     for(const f of families){
       const members=f.ids.map(id=>ids.get(id)).filter(Boolean);
       if(!members.length)continue;
-      merged.push({name:f.name,gothram:typeof f.gothram==='string'?f.gothram.trim().slice(0,80):'',id:crypto.randomUUID(),ids:members});
+      const contact={};
+      for(const field of ['mobile','email','address','address2','city','state','country','pincode']){
+        const value=f.contact?.[field];
+        if(typeof value==='string'&&value.trim())contact[field]=value.trim().slice(0,128);
+      }
+      merged.push({name:f.name,contact,gothram:typeof f.gothram==='string'?f.gothram.trim().slice(0,80):'',id:crypto.randomUUID(),ids:members});
     }
     const saved=await stored();
     requireUnlocked();

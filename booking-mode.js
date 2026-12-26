@@ -15,6 +15,16 @@ const BookingMode = (() => {
     if(/\b(?:log\s*out|sign out|my profile|my bookings)\b/i.test(text))return 'Signed-in controls visible';
     return 'Check sign-in on TTD';
   }
+  function applyContact(profiles,family,source){
+    if(!profiles.length)return;
+    const first=profiles[0];
+    for(const field of ['mobile','email','address','address2','city','state','country','pincode']){
+      const value=family?.contact?.[field]||source?.[field]||first[field]||'';
+      if(family)for(const p of profiles)p[field]=value;
+      else first[field]=value;
+    }
+    if(family?.gothram)for(const p of profiles)p.gothram=family.gothram;
+  }
   function issues(profiles,locked=false){
     const result=[],seen=new Set();
     if(!profiles.length)return ['Select pilgrims in TicketAssist first.'];
@@ -57,5 +67,5 @@ const BookingMode = (() => {
     return state.visible&&!state.queued&&state.login!=='Sign in required'&&state.blank&&
       count>0&&state.count===count&&state.details;
   }
-  return {clock,threshold,login,issues,advice,safeForm,matchesService};
+  return {clock,threshold,login,applyContact,issues,advice,safeForm,matchesService};
 })();
